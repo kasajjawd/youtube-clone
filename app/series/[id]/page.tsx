@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink, Star, Tv } from "lucide-react";
+import { ArrowLeft, ChevronDown, ExternalLink, Search, Star, Tv } from "lucide-react";
 
 interface Episode {
   id: number;
@@ -35,16 +35,21 @@ interface Series {
   cast: { person: string; character: string; image?: string }[];
 }
 
+const pad = (n: number | null) => String(n ?? 0).padStart(2, "0");
+const searchHref = (q: string) => `/results?search_query=${encodeURIComponent(q)}`;
+
 export default function SeriesDetailPage() {
   const params = useParams<{ id: string }>();
   const id = String(params.id);
   const [show, setShow] = useState<Series | null>(null);
   const [error, setError] = useState("");
   const [season, setSeason] = useState<number | null>(null);
+  const [openEp, setOpenEp] = useState<number | null>(null);
 
   useEffect(() => {
     setShow(null);
     setError("");
+    setOpenEp(null);
     fetch(`/api/series/${encodeURIComponent(id)}`)
       .then((r) => r.json())
       .then((d) => {
@@ -130,7 +135,13 @@ export default function SeriesDetailPage() {
                 <p className="mt-4 text-sm text-zinc-300 whitespace-pre-line">{show.summary}</p>
               )}
 
-              <div className="flex flex-wrap gap-4 mt-4 text-sm">
+              <div className="flex flex-wrap items-center gap-3 mt-4 text-sm">
+                <Link
+                  href={searchHref(`${show.name} official trailer`)}
+                  className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-full transition"
+                >
+                  <Search className="w-4 h-4" /> Search trailer
+                </Link>
                 {show.officialSite && (
                   <a
                     href={show.officialSite}
@@ -177,7 +188,10 @@ export default function SeriesDetailPage() {
           )}
 
           <section className="mt-8">
-            <h2 className="font-bold mb-3">Episodes</h2>
+            <h2 className="font-bold mb-1">Episodes</h2>
+            <p className="text-xs text-zinc-500 mb-3">
+              Click an episode for details and to search for it on YewTube.
+            </p>
             {seasons.length === 0 ? (
               <p className="text-sm text-zinc-400">No episode data available.</p>
             ) : (
@@ -186,7 +200,10 @@ export default function SeriesDetailPage() {
                   {seasons.map((s) => (
                     <button
                       key={s}
-                      onClick={() => setSeason(s)}
+                      onClick={() => {
+                        setSeason(s);
+                        setOpenEp(null);
+                      }}
                       className={`px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition ${
                         season === s ? "bg-white text-black" : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
                       }`}
@@ -197,28 +214,68 @@ export default function SeriesDetailPage() {
                 </div>
 
                 <ul className="space-y-3">
-                  {episodes.map((e) => (
-                    <li
-                      key={e.id}
-                      className="flex gap-4 bg-zinc-900/80 border border-zinc-800 rounded-xl p-3"
-                    >
-                      <div className="w-28 sm:w-36 aspect-video bg-zinc-800 rounded-lg overflow-hidden shrink-0">
-                        {e.image && <img src={e.image} alt={e.name} className="w-full h-full object-cover" />}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold">
-                          {e.number != null ? `${e.number}. ` : ""}
-                          {e.name}
-                        </p>
-                        <p className="text-xs text-zinc-400 mt-0.5">
-                          {[e.airdate, e.runtime ? `${e.runtime} min` : ""].filter(Boolean).join(" • ")}
-                        </p>
-                        {e.summary && (
-                          <p className="text-xs text-zinc-300 mt-1.5 line-clamp-3">{e.summary}</p>
+                  {episodes.map((e) => {
+                    const open = openEp === e.id;
+                    const code = `S${pad(e.season)}E${pad(e.number)}`;
+                    return (
+                      <li
+                        key={e.id}
+                        className={`bg-zinc-900/80 border rounded-xl transition ${
+                          open ? "border-emerald-600/60" : "border-zinc-800 hover:border-zinc-700"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setOpenEp(open ? null : e.id)}
+                          className="w-full flex gap-4 p-3 text-left"
+                          aria-expanded={open}
+                        >
+                          <div className="w-28 sm:w-36 aspect-video bg-zinc-800 rounded-lg overflow-hidden shrink-0">
+                            {e.image && (
+                              <img src={e.image} alt={e.name} className="w-full h-full object-cover" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold">
+                              {e.number != null ? `${e.number}. ` : ""}
+                              {e.name}
+                            </p>
+                            <p className="text-xs text-zinc-400 mt-0.5">
+                              {[e.airdate, e.runtime ? `${e.runtime} min` : ""].filter(Boolean).join(" • ")}
+                            </p>
+                            {!open && e.summary && (
+                              <p className="text-xs text-zinc-300 mt-1.5 line-clamp-2">{e.summary}</p>
+                            )}
+                          </div>
+                          <ChevronDown
+                            className={`w-5 h-5 text-zinc-400 shrink-0 transition ${open ? "rotate-180" : ""}`}
+                          />
+                        </button>
+
+                        {open && (
+                          <div className="px-3 pb-4 pt-1">
+                            <p className="text-sm text-zinc-300 whitespace-pre-line">
+                              {e.summary || "No summary available for this episode."}
+                            </p>
+                            <div className="flex flex-wrap gap-3 mt-4">
+                              <Link
+                                href={searchHref(`${show.name} ${code}`)}
+                                className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded-full transition"
+                              >
+                                <Search className="w-4 h-4" /> Search on YewTube
+                              </Link>
+                              <Link
+                                href={searchHref(`${show.name} ${e.name}`)}
+                                className="inline-flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-sm font-medium px-4 py-2 rounded-full transition"
+                              >
+                                Search by title
+                              </Link>
+                            </div>
+                          </div>
                         )}
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             )}
