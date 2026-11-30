@@ -3,6 +3,8 @@ import { firstOf } from "@/lib/media";
 import type { MediaItem } from "@/lib/media";
 
 // Source: Internet Archive – public-domain "feature_films" collection (no API key needed)
+// These are mostly older films (pre-1970s). Modern commercial movies are copyrighted
+// and cannot be freely streamed.
 const PAGE_SIZE = 24;
 const NON_WORD = new RegExp("[^\\p{L}\\p{N}\\s]", "gu");
 const SORTS: Record<string, string> = {
@@ -22,8 +24,15 @@ export async function GET(req: NextRequest) {
   const page = Math.min(Math.max(parseInt(sp.get("page") || "1", 10) || 1, 1), 200);
   const sort = SORTS[sp.get("sort") || ""] || SORTS.popular;
 
+  // Prefer English-language titles when no search is active (cleaner results)
   let query = "collection:feature_films AND mediatype:movies";
-  if (words.length) query += " AND " + words.map((w) => `title:(${w})`).join(" AND ");
+  if (words.length) {
+    // More flexible search: require all words somewhere in the title
+    query += " AND " + words.map((w) => `title:(${w})`).join(" AND ");
+  } else {
+    // When browsing (no search), bias toward English to avoid non-English religious films etc.
+    query += " AND language:English";
+  }
 
   const params = new URLSearchParams();
   params.set("q", query);
