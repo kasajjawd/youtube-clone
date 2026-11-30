@@ -13,6 +13,7 @@ import {
   User,
   LogIn,
   Globe,
+  Clapperboard,
 } from "lucide-react";
 
 export interface PlatformAccount {
@@ -81,9 +82,9 @@ export default function NavbarAndSidebar({
     router.push(`/results?search_query=${encodeURIComponent(search.trim())}`);
   };
 
-  const navItemClass = (href: string) =>
+  const navItemClass = (href: string, active: boolean = pathname === href) =>
     `flex items-center gap-4 px-3 py-2.5 rounded-xl text-sm transition text-left ${
-      pathname === href ? "bg-zinc-800 font-semibold text-white" : "hover:bg-zinc-800/60 text-zinc-200"
+      active ? "bg-zinc-800 font-semibold text-white" : "hover:bg-zinc-800/60 text-zinc-200"
     }`;
 
   return (
@@ -147,6 +148,17 @@ export default function NavbarAndSidebar({
           <Link href="/" className={navItemClass("/")}>
             <Home className="w-5 h-5" />
             <span>Home</span>
+          </Link>
+
+          <Link
+            href="/movies"
+            className={navItemClass(
+              "/movies",
+              pathname.startsWith("/movies") || pathname.startsWith("/series")
+            )}
+          >
+            <Clapperboard className="w-5 h-5 text-emerald-400" />
+            <span>Movies &amp; Series</span>
           </Link>
 
           <Link href="/subscriptions" className={navItemClass("/subscriptions")}>
