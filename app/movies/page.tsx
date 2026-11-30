@@ -13,8 +13,8 @@ const SORTS = {
     { id: "title", label: "A–Z" },
   ],
   series: [
-    { id: "airing", label: "Airing now" },
     { id: "top", label: "Top shows" },
+    { id: "airing", label: "Airing now" },
   ],
 };
 
@@ -24,6 +24,7 @@ function Browse() {
 
   const tab: "movies" | "series" = sp.get("tab") === "series" ? "series" : "movies";
   const q = sp.get("q") || "";
+  // Series now defaults to "top" (more reliable)
   const sort = sp.get("sort") || SORTS[tab][0].id;
 
   const [input, setInput] = useState(q);
@@ -157,7 +158,11 @@ function Browse() {
       ) : error && items.length === 0 ? (
         <p className="text-sm text-red-400">{error}</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-zinc-400">Nothing found. Try a different search.</p>
+        <p className="text-sm text-zinc-400">
+          {tab === "movies"
+            ? "No public-domain films found. Try a different search (e.g. classic titles like “Casablanca”, “Night of the Living Dead”)."
+            : "Nothing found. Try a different search."}
+        </p>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-x-4 gap-y-6">
@@ -180,10 +185,18 @@ function Browse() {
         </>
       )}
 
-      <p className="text-[11px] text-zinc-500 mt-10">
-        {tab === "movies"
-          ? "Public-domain films from the Internet Archive."
-          : "Series data from TVmaze. Episode details only, no streaming."}
+      <p className="text-[11px] text-zinc-500 mt-10 leading-relaxed">
+        {tab === "movies" ? (
+          <>
+            Public-domain films from the Internet Archive (mostly older classics).
+            Modern commercial movies are copyrighted and cannot be freely streamed here.
+          </>
+        ) : (
+          <>
+            Series data from TVmaze (metadata + episode lists only). No actual streaming —
+            use “Search trailer” or click an episode to search on YewTube.
+          </>
+        )}
       </p>
     </div>
   );
