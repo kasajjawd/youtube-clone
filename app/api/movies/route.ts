@@ -1,71 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
-import { firstOf } from "@/lib/media";
 import type { MediaItem } from "@/lib/media";
+import { FILTER_VIDEO_OVER_20, cleanTitle, isPreferred, norm, searchVideos } from "@/lib/ytsource";
 
-// Source: Internet Archive – public-domain "feature_films" collection (no API key needed)
-// These are mostly older films (pre-1970s). Modern commercial movies are copyrighted
-// and cannot be freely streamed.
+// Source: full-length movies on YouTube (free, ad-supported uploads), played in
+// YouTube's own embedded player. Replaces the old Internet Archive source.
+export const dynamic = "force-dynamic";
+
 const PAGE_SIZE = 24;
-const NON_WORD = new RegExp("[^\\p{L}\\p{N}\\s]", "gu");
-const SORTS: Record<string, string> = {
-  popular: "downloads desc",
-  recent: "addeddate desc",
-  title: "titleSorter asc",
+const MIN_MINUTES = 60;
+
+const GENRES: Record<string, string> = {
+  popular: "full movie",
+  action: "action full movie",
+  comedy: "comedy full movie",
+  drama: "drama full movie",
+  horror: "horror full movie",
+  scifi: "sci-fi full movie",
+  family: "family full movie",
 };
+
+const JUNK = /\b(trailer|review|reaction|explained|recap|ending|teaser|clip|scene|soundtrack|audiobook|podcast)\b/i;
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
+  const q = (sp.get("q") || "").trim().slice(0, 80);
+  const page = Math.min(Math.max(parseInt(sp.get("page") || "1", 10) || 1, 1), 20);
+  const genre = GENRES[sp.get("sort") || ""] || GENRES.popular;
 
-  const words = (sp.get("q") || "")
-    .replace(NON_WORD, " ")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 8);
-  const page = Math.min(Math.max(parseInt(sp.get("page") || "1", 10) || 1, 1), 200);
-  const sort = SORTS[sp.get("sort") || ""] || SORTS.popular;
-
-  // Prefer English-language titles when no search is active (cleaner results)
-  let query = "collection:feature_films AND mediatype:movies";
-  if (words.length) {
-    // More flexible search: require all words somewhere in the title
-    query += " AND " + words.map((w) => `title:(${w})`).join(" AND ");
-  } else {
-    // When browsing (no search), bias toward English to avoid non-English religious films etc.
-    query += " AND language:English";
-  }
-
-  const params = new URLSearchParams();
-  params.set("q", query);
-  ["identifier", "title", "year", "creator", "downloads"].forEach((f) => params.append("fl[]", f));
-  params.append("sort[]", sort);
-  params.set("rows", String(PAGE_SIZE));
-  params.set("page", String(page));
-  params.set("output", "json");
+  const query = q ? `${q} full movie` : genre;
 
   try {
-    const res = await fetch(`https://archive.org/advancedsearch.php?${params}`, {
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new Error(`Upstream ${res.status}`);
-    const json = await res.json();
-    const docs: any[] = json?.response?.docs ?? [];
+    const found = await searchVideos(query, { pages: 5, filter: FILTER_VIDEO_OVER_20 });
+    const wanted = q ? norm(q).split(" ").filter(Boolean) : [];
 
-    const items: MediaItem[] = docs.map((d) => ({
-      id: d.identifier,
+    const kept = found
+      .filter((v) => v.minutes >= MIN_MINUTES && v.minutes <= 240 && !JUNK.test(v.title))
+      .filter((v) => {
+        const t = norm(v.title);
+        return wanted.every((w) => t.includes(w));
+      })
+      .map((v, i) => ({ v, i }))
+      .sort((a, b) => Number(isPreferred(b.v.channelTitle)) - Number(isPreferred(a.v.channelTitle)) || a.i - b.i)
+      .map(({ v }) => v);
+
+    const slice = kept.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const items: MediaItem[] = slice.map((v) => ({
+      id: v.id,
       type: "movie",
-      title: firstOf(d.title) || d.identifier,
-      year: d.year ? String(d.year) : undefined,
-      thumbnail: `https://archive.org/services/img/${encodeURIComponent(d.identifier)}`,
-      subtitle: firstOf(d.creator) || undefined,
+      title: cleanTitle(v.title) || v.title,
+      year: v.title.match(/\b(19|20)\d{2}\b/)?.[0],
+      thumbnail: v.thumbnail,
+      subtitle: [v.channelTitle, v.durationText].filter(Boolean).join(" • "),
     }));
 
     return NextResponse.json({
       items,
-      total: json?.response?.numFound ?? items.length,
+      total: kept.length,
       page,
       pageSize: PAGE_SIZE,
-      source: "Internet Archive",
+      source: "YouTube",
     });
   } catch {
     return NextResponse.json(
