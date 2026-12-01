@@ -14,6 +14,8 @@ import {
   LogIn,
   Globe,
   Clapperboard,
+  Monitor,
+  Smartphone,
 } from "lucide-react";
 
 export interface PlatformAccount {
@@ -26,6 +28,8 @@ export interface PlatformAccount {
   joinedAt: string;
   favoriteTopics: string[];
 }
+
+type ViewMode = "pc" | "mobile";
 
 export default function NavbarAndSidebar({
   children,
@@ -42,6 +46,7 @@ export default function NavbarAndSidebar({
   const [historyCount, setHistoryCount] = useState(0);
   const [likedCount, setLikedCount] = useState(0);
   const [usersCount, setUsersCount] = useState(0);
+  const [viewMode, setViewMode] = useState<ViewMode>("pc");
 
   const syncLocalState = () => {
     try {
@@ -49,11 +54,13 @@ export default function NavbarAndSidebar({
       const savedSubs = localStorage.getItem("yewtube_subs");
       const savedHistory = localStorage.getItem("yewtube_history");
       const savedLiked = localStorage.getItem("yewtube_liked");
+      const mode = localStorage.getItem("yewtube_view_mode");
 
       setCurrentUser(savedSession ? JSON.parse(savedSession) : null);
       setSubscriptions(savedSubs ? JSON.parse(savedSubs) : []);
       setHistoryCount(savedHistory ? JSON.parse(savedHistory).length : 0);
       setLikedCount(savedLiked ? JSON.parse(savedLiked).length : 0);
+      setViewMode(mode === "mobile" ? "mobile" : "pc");
     } catch {
       // Ignore storage errors
     }
@@ -76,6 +83,38 @@ export default function NavbarAndSidebar({
     return () => window.removeEventListener("yewtube-storage-update", syncLocalState);
   }, [pathname]);
 
+  // Mobile mode: park the user on /phone until they switch back or leave
+  useEffect(() => {
+    if (viewMode !== "mobile") return;
+    if (pathname === "/phone") return;
+    // Allow direct navigation to content, but first visit after toggle goes to guide
+    const guided = sessionStorage.getItem("yewtube_mobile_guided");
+    if (!guided) {
+      sessionStorage.setItem("yewtube_mobile_guided", "1");
+      router.replace("/phone");
+    }
+  }, [viewMode, pathname, router]);
+
+  const setMode = (mode: ViewMode) => {
+    try {
+      localStorage.setItem("yewtube_view_mode", mode);
+      window.dispatchEvent(new Event("yewtube-storage-update"));
+    } catch {
+      /* ignore */
+    }
+    setViewMode(mode);
+    if (mode === "mobile") {
+      try {
+        sessionStorage.removeItem("yewtube_mobile_guided");
+      } catch {
+        /* ignore */
+      }
+      router.push("/phone");
+    } else if (pathname === "/phone") {
+      router.push("/");
+    }
+  };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!search.trim()) return;
@@ -87,64 +126,101 @@ export default function NavbarAndSidebar({
       active ? "bg-zinc-800 font-semibold text-white" : "hover:bg-zinc-800/60 text-zinc-200"
     }`;
 
+  // Minimal chrome on the install guide
+  if (pathname === "/phone") {
+    return <div className="min-h-screen">{children}</div>;
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Top Navbar */}
       <header className="sticky top-0 z-50 flex items-center justify-between bg-[#0f0f0f]/95 backdrop-blur px-4 h-14 border-b border-zinc-800">
         <Link
           href="/"
-          className="flex items-center gap-1.5 font-bold text-xl tracking-tight"
+          className="flex items-center gap-1.5 font-bold text-xl tracking-tight shrink-0"
         >
           <span className="bg-emerald-600 p-1.5 rounded-lg flex items-center justify-center">
             <Play className="w-4 h-4 fill-white text-white" />
           </span>
-          <span>YewTube</span>
+          <span className="hidden xs:inline sm:inline">YewTube</span>
         </Link>
 
-        <form onSubmit={handleSearch} className="flex flex-1 max-w-xl mx-4">
+        <form onSubmit={handleSearch} className="flex flex-1 max-w-xl mx-2 sm:mx-4 min-w-0">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search videos or creators..."
-            className="w-full bg-[#121212] border border-zinc-700 rounded-l-full px-4 py-1.5 text-sm focus:outline-none focus:border-emerald-500"
+            className="w-full bg-[#121212] border border-zinc-700 rounded-l-full px-3 sm:px-4 py-1.5 text-sm focus:outline-none focus:border-emerald-500 min-w-0"
           />
           <button
             type="submit"
-            className="bg-zinc-800 border border-l-0 border-zinc-700 rounded-r-full px-5 hover:bg-zinc-700"
+            className="bg-zinc-800 border border-l-0 border-zinc-700 rounded-r-full px-3 sm:px-5 hover:bg-zinc-700 shrink-0"
           >
             <Search className="w-4 h-4 text-zinc-300" />
           </button>
         </form>
 
-        {currentUser ? (
-          <Link
-            href="/account"
-            className="flex items-center gap-2 hover:bg-zinc-800 py-1 px-2.5 rounded-full transition"
-          >
-            <span className="hidden sm:inline text-xs font-medium text-zinc-300">
-              {currentUser.name}
-            </span>
-            <div
-              className={`w-8 h-8 rounded-full ${currentUser.color} flex items-center justify-center font-bold text-sm`}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* PC / Mobile mode switch */}
+          <div className="flex items-center bg-zinc-900 border border-zinc-700 rounded-full p-0.5">
+            <button
+              type="button"
+              onClick={() => setMode("pc")}
+              title="PC mode"
+              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
+                viewMode === "pc" ? "bg-zinc-100 text-black" : "text-zinc-400 hover:text-white"
+              }`}
             >
-              {currentUser.name[0]?.toUpperCase()}
-            </div>
-          </Link>
-        ) : (
-          <Link
-            href="/login"
-            className="flex items-center gap-2 border border-emerald-500/60 text-emerald-400 hover:bg-emerald-500/10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>Sign In</span>
-          </Link>
-        )}
+              <Monitor className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">PC</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("mobile")}
+              title="Mobile mode"
+              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
+                viewMode === "mobile" ? "bg-emerald-600 text-white" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Mobile</span>
+            </button>
+          </div>
+
+          {currentUser ? (
+            <Link
+              href="/account"
+              className="flex items-center gap-2 hover:bg-zinc-800 py-1 px-2 rounded-full transition"
+            >
+              <span className="hidden md:inline text-xs font-medium text-zinc-300">
+                {currentUser.name}
+              </span>
+              <div
+                className={`w-8 h-8 rounded-full ${currentUser.color} flex items-center justify-center font-bold text-sm`}
+              >
+                {currentUser.name[0]?.toUpperCase()}
+              </div>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="flex items-center gap-1.5 border border-emerald-500/60 text-emerald-400 hover:bg-emerald-500/10 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition"
+            >
+              <LogIn className="w-4 h-4" />
+              <span className="hidden sm:inline">Sign In</span>
+            </Link>
+          )}
+        </div>
       </header>
 
       <div className="flex flex-1">
-        {/* Left Sidebar */}
-        <aside className="hidden md:flex flex-col w-56 p-3 gap-1 border-r border-zinc-800/70 shrink-0">
+        {/* Left Sidebar — hidden on small screens and soft-hidden in mobile mode */}
+        <aside
+          className={`${
+            viewMode === "mobile" ? "hidden" : "hidden md:flex"
+          } flex-col w-56 p-3 gap-1 border-r border-zinc-800/70 shrink-0`}
+        >
           <Link href="/" className={navItemClass("/")}>
             <Home className="w-5 h-5" />
             <span>Home</span>
@@ -194,6 +270,11 @@ export default function NavbarAndSidebar({
             <span>Liked Videos ({likedCount})</span>
           </Link>
 
+          <Link href="/phone" className={navItemClass("/phone")}>
+            <Smartphone className="w-5 h-5 text-emerald-400" />
+            <span>Install app</span>
+          </Link>
+
           {subscriptions.length > 0 && (
             <>
               <div className="my-2 border-t border-zinc-800" />
@@ -217,7 +298,13 @@ export default function NavbarAndSidebar({
         </aside>
 
         {/* Main Page Content */}
-        <main className="flex-1 p-4 md:p-6 overflow-x-hidden">{children}</main>
+        <main
+          className={`flex-1 overflow-x-hidden ${
+            viewMode === "mobile" ? "p-3" : "p-4 md:p-6"
+          }`}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );
