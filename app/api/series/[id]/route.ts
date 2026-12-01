@@ -33,6 +33,16 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       image: httpsify(c.person?.image?.medium),
     }));
 
+    const externals = s.externals || {};
+    const imdb =
+      typeof externals.imdb === "string" && /^tt\d+$/i.test(externals.imdb)
+        ? externals.imdb
+        : null;
+    const thetvdb =
+      externals.thetvdb != null && String(externals.thetvdb).trim()
+        ? String(externals.thetvdb)
+        : null;
+
     return NextResponse.json({
       id,
       name: s.name,
@@ -48,6 +58,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       officialSite: httpsify(s.officialSite),
       pageUrl: s.url,
       image: httpsify(s.image?.original || s.image?.medium),
+      imdb,
+      thetvdb,
       episodes,
       cast,
     });
