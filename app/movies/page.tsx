@@ -9,8 +9,12 @@ import type { MediaItem } from "@/lib/media";
 const SORTS = {
   movies: [
     { id: "popular", label: "Popular" },
-    { id: "recent", label: "Recently added" },
-    { id: "title", label: "A–Z" },
+    { id: "action", label: "Action" },
+    { id: "comedy", label: "Comedy" },
+    { id: "drama", label: "Drama" },
+    { id: "horror", label: "Horror" },
+    { id: "scifi", label: "Sci-Fi" },
+    { id: "family", label: "Family" },
   ],
   series: [
     { id: "top", label: "Top shows" },
@@ -160,7 +164,7 @@ function Browse() {
       ) : items.length === 0 ? (
         <p className="text-sm text-zinc-400">
           {tab === "movies"
-            ? "No public-domain films found. Try a different search (e.g. classic titles like “Casablanca”, “Night of the Living Dead”)."
+            ? "No full-length movies found. Try a different search."
             : "Nothing found. Try a different search."}
         </p>
       ) : (
@@ -188,13 +192,13 @@ function Browse() {
       <p className="text-[11px] text-zinc-500 mt-10 leading-relaxed">
         {tab === "movies" ? (
           <>
-            Public-domain films from the Internet Archive (mostly older classics).
-            Modern commercial movies are copyrighted and cannot be freely streamed here.
+            Full-length movies found on YouTube and played in YouTube&apos;s own embedded player.
+            Availability depends on what uploaders allow; some titles may not be embeddable.
           </>
         ) : (
           <>
-            Series data from TVmaze (metadata + episode lists only). No actual streaming —
-            use “Search trailer” or click an episode to search on YewTube.
+            Series info from TVmaze. Episodes play in-page when a full-length upload can be
+            found on YouTube; otherwise the episode shows as unavailable.
           </>
         )}
       </p>
