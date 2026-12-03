@@ -1,69 +1,68 @@
-import { NextResponse } from "next/server";
-import { httpsify, stripHtml } from "@/lib/media";
+import { NextRequest, NextResponse } from "next/server";
+import { img, seasonDetails, tmdbConfigured, tvDetails } from "@/lib/tmdb";
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const id = params.id;
-  if (!/^\d{1,9}$/.test(id)) {
-    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
-  }
+  if (!/^\d{1,10}$/.test(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  if (!tmdbConfigured) return NextResponse.json({ error: "TMDB key missing." }, { status: 503 });
+
+  const seasonParam = req.nextUrl.searchParams.get("season");
 
   try {
-    const res = await fetch(`https://api.tvmaze.com/shows/${id}?embed[]=episodes&embed[]=cast`, {
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (res.status === 404) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    if (!res.ok) throw new Error(`Upstream ${res.status}`);
-    const s = await res.json();
+    if (seasonParam !== null) {
+      const n = parseInt(seasonParam, 10);
+      if (!Number.isFinite(n) || n < 0)
+        return NextResponse.json({ error: "Bad season" }, { status: 400 });
 
-    const episodes = (s?._embedded?.episodes ?? []).map((e: any) => ({
-      id: e.id,
-      season: e.season,
-      number: e.number,
-      name: e.name,
-      airdate: e.airdate,
-      runtime: e.runtime,
-      summary: stripHtml(e.summary),
-      image: httpsify(e.image?.medium),
-    }));
+      const s = await seasonDetails(id, n);
+      return NextResponse.json({
+        season: n,
+        episodes: (s.episodes || []).map((e: any) => ({
+          id: `${id}-${n}-${e.episode_number}`,
+          number: e.episode_number,
+          name: e.name || `Episode ${e.episode_number}`,
+          overview: e.overview || "",
+          airDate: e.air_date || "",
+          runtime: e.runtime || null,
+          still: img.backdrop(e.still_path) || "",
+          rating: e.vote_average || null,
+        })),
+      });
+    }
 
-    const cast = (s?._embedded?.cast ?? []).slice(0, 12).map((c: any) => ({
-      person: c.person?.name,
-      character: c.character?.name,
-      image: httpsify(c.person?.image?.medium),
-    }));
-
-    const externals = s.externals || {};
-    const imdb =
-      typeof externals.imdb === "string" && /^tt\d+$/i.test(externals.imdb)
-        ? externals.imdb
-        : null;
-    const thetvdb =
-      externals.thetvdb != null && String(externals.thetvdb).trim()
-        ? String(externals.thetvdb)
-        : null;
+    const s = await tvDetails(id);
 
     return NextResponse.json({
       id,
       name: s.name,
-      summary: stripHtml(s.summary),
-      genres: s.genres ?? [],
-      status: s.status,
-      premiered: s.premiered,
-      ended: s.ended,
-      rating: s.rating?.average ?? null,
-      runtime: s.averageRuntime ?? s.runtime ?? null,
-      language: s.language,
-      network: s.network?.name || s.webChannel?.name || "",
-      officialSite: httpsify(s.officialSite),
-      pageUrl: s.url,
-      image: httpsify(s.image?.original || s.image?.medium),
-      imdb,
-      thetvdb,
-      episodes,
-      cast,
+      overview: s.overview || "",
+      status: s.status || "",
+      firstAir: s.first_air_date || "",
+      rating: s.vote_average || null,
+      genres: (s.genres || []).map((g: any) => g.name),
+      poster: img.poster(s.poster_path) || "",
+      backdrop: img.backdrop(s.backdrop_path) || "",
+      imdb: s.external_ids?.imdb_id || null,
+      seasons: (s.seasons || [])
+        .filter((x: any) => x.season_number > 0 && x.episode_count > 0)
+        .map((x: any) => ({
+          number: x.season_number,
+          episodes: x.episode_count,
+          year: x.air_date ? String(x.air_date).slice(0, 4) : "",
+        })),
+      cast: (s.aggregate_credits?.cast || []).slice(0, 12).map((c: any) => ({
+        name: c.name,
+        character: c.roles?.[0]?.character || "",
+        photo: img.profile(c.profile_path) || "",
+      })),
+      trailer:
+        (s.videos?.results || []).find(
+          (v: any) => v.type === "Trailer" && v.site === "YouTube"
+        )?.key || null,
     });
   } catch {
-    return NextResponse.json({ error: "Could not load this series." }, { status: 502 });
+    return NextResponse.json({ error: "Could not load this show." }, { status: 502 });
   }
 }
