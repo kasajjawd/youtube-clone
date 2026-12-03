@@ -3,47 +3,58 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ExternalLink } from "lucide-react";
-import EmbedPlayer from "@/components/EmbedPlayer";
-import type { StreamTarget } from "@/lib/stream";
+import { ArrowLeft, Clock, Star } from "lucide-react";
+import EmbedPlayer, { type PlayerSource } from "@/components/EmbedPlayer";
 
 interface Movie {
   id: string;
   title: string;
-  channel: string;
-  channelUrl?: string;
-  watchUrl: string;
+  tagline: string;
+  overview: string;
+  year: string;
+  runtime: number | null;
+  rating: number | null;
+  genres: string[];
+  poster: string;
+  providers: PlayerSource[];
+  cast: { name: string; character: string; photo: string }[];
+  trailer: string | null;
 }
 
-export default function MovieDetailPage() {
-  const params = useParams<{ id: string }>();
-  const id = decodeURIComponent(String(params.id));
-  const [movie, setMovie] = useState<Movie | null>(null);
+export default function MoviePage() {
+  const { id } = useParams<{ id: string }>();
+  const [m, setM] = useState<Movie | null>(null);
   const [error, setError] = useState("");
-  const [watchUrl, setWatchUrl] = useState("");
-  const [imdb, setImdb] = useState("");
-  const [streamOn, setStreamOn] = useState(false);
 
   useEffect(() => {
-    setMovie(null);
+    setM(null);
     setError("");
-    setWatchUrl("");
-    setStreamOn(false);
     fetch(`/api/movies/${encodeURIComponent(id)}`)
       .then((r) => r.json())
-      .then((d) => {
-        if (d.error) {
-          setError(d.error);
-          setWatchUrl(d.watchUrl || "");
-        } else setMovie(d);
-      })
+      .then((d) => (d.error ? setError(d.error) : setM(d)))
       .catch(() => setError("Could not load this movie."));
   }, [id]);
 
-  const streamTarget: StreamTarget | null =
-    streamOn && /^tt\d{5,10}$/i.test(imdb.trim())
-      ? { kind: "movie", imdb: imdb.trim(), title: movie?.title }
-      : null;
+  if (error)
+    return (
+      <div className="max-w-5xl mx-auto">
+        <Link
+          href="/movies"
+          className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white mb-4"
+        >
+          <ArrowLeft className="w-4 h-4" /> Movies &amp; Series
+        </Link>
+        <p className="text-sm text-red-400">{error}</p>
+      </div>
+    );
+
+  if (!m)
+    return (
+      <div className="max-w-5xl mx-auto animate-pulse">
+        <div className="aspect-video bg-zinc-800 rounded-xl" />
+        <div className="h-6 bg-zinc-800 rounded mt-4 w-1/2" />
+      </div>
+    );
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -54,78 +65,59 @@ export default function MovieDetailPage() {
         <ArrowLeft className="w-4 h-4" /> Movies &amp; Series
       </Link>
 
-      {error ? (
-        <div>
-          <p className="text-sm text-red-400">{error}</p>
-          {watchUrl && (
-            <a
-              href={watchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm text-emerald-400 hover:underline mt-3"
-            >
-              Open on YouTube <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
-        </div>
-      ) : !movie ? (
-        <div className="animate-pulse">
-          <div className="aspect-video bg-zinc-800 rounded-xl" />
-          <div className="h-6 bg-zinc-800 rounded mt-4 w-1/2" />
-        </div>
-      ) : (
-        <>
-          <EmbedPlayer
-            videoId={movie.id}
-            title={movie.title}
-            stream={streamTarget}
-            preferStream={Boolean(streamTarget)}
-          />
-          <h1 className="text-xl font-bold mt-4">{movie.title}</h1>
-          <p className="text-sm text-zinc-400 mt-1">{movie.channel}</p>
+      <EmbedPlayer title={m.title} sources={m.providers} videoId={m.trailer} />
 
-          <div className="mt-5 p-4 rounded-xl border border-zinc-800 bg-zinc-900/50">
-            <p className="text-sm font-semibold mb-1">Stream providers (vidsrc / multiembed)</p>
-            <p className="text-xs text-zinc-500 mb-3">
-              Movie list is free YouTube uploads. Paste an IMDb id (tt…) to unlock pirate embeds for
-              the same title when available.
-            </p>
-            <div className="flex flex-wrap gap-2 items-center">
-              <input
-                value={imdb}
-                onChange={(e) => setImdb(e.target.value.trim())}
-                placeholder="tt0133093"
-                className="bg-[#121212] border border-zinc-700 rounded-lg px-3 py-1.5 text-sm w-40 focus:outline-none focus:border-emerald-500"
-              />
-              <button
-                type="button"
-                onClick={() => setStreamOn(true)}
-                disabled={!/^tt\d{5,10}$/i.test(imdb)}
-                className="text-sm font-semibold px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed transition"
-              >
-                Load stream
-              </button>
-              {streamOn && (
-                <button
-                  type="button"
-                  onClick={() => setStreamOn(false)}
-                  className="text-sm text-zinc-400 hover:text-white"
-                >
-                  Back to YouTube
-                </button>
-              )}
-            </div>
+      <div className="flex gap-5 mt-5">
+        {m.poster && (
+          <img src={m.poster} alt={m.title} className="w-28 sm:w-36 rounded-xl shrink-0 object-cover" />
+        )}
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">{m.title}</h1>
+          {m.tagline && <p className="text-sm italic text-zinc-400 mt-0.5">{m.tagline}</p>}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400 mt-2">
+            {m.year && <span>{m.year}</span>}
+            {m.runtime ? (
+              <span className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" /> {m.runtime} min
+              </span>
+            ) : null}
+            {typeof m.rating === "number" && (
+              <span className="flex items-center gap-1 text-white font-semibold">
+                <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
+                {m.rating.toFixed(1)}
+              </span>
+            )}
           </div>
+          <div className="flex flex-wrap gap-2 mt-3">
+            {m.genres.map((g) => (
+              <span key={g} className="bg-zinc-800 text-xs px-2.5 py-1 rounded-full">
+                {g}
+              </span>
+            ))}
+          </div>
+          {m.overview && <p className="mt-4 text-sm text-zinc-300 leading-relaxed">{m.overview}</p>}
+        </div>
+      </div>
 
-          <a
-            href={movie.watchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm text-emerald-400 hover:underline mt-4"
-          >
-            Open on YouTube <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </>
+      {m.cast.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-bold mb-3">Cast</h2>
+          <div className="flex gap-4 overflow-x-auto pb-2">
+            {m.cast.map((c, i) => (
+              <div key={i} className="w-24 shrink-0 text-center">
+                <div className="w-20 h-20 mx-auto rounded-full bg-zinc-800 overflow-hidden flex items-center justify-center font-bold">
+                  {c.photo ? (
+                    <img src={c.photo} alt={c.name} className="w-full h-full object-cover" />
+                  ) : (
+                    c.name[0]
+                  )}
+                </div>
+                <p className="text-xs font-semibold mt-2 line-clamp-1">{c.name}</p>
+                <p className="text-[11px] text-zinc-400 line-clamp-1">{c.character}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
