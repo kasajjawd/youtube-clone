@@ -81,7 +81,7 @@ export default function HomePage() {
   const getPersonalizedQuery = () => {
     try {
       const scores: Record<string, number> = JSON.parse(
-        localStorage.getItem("yewtube_interests") || "{}"
+        localStorage.getItem("jewtube_interests") || "{}"
       );
       const top = Object.entries(scores)
         .sort((a, b) => b[1] - a[1])
@@ -97,9 +97,7 @@ export default function HomePage() {
     setLoading(true);
     const q = cat === "For You" ? getPersonalizedQuery() : cat;
     try {
-      const res = await fetch(`/api/youtube?q=${encodeURIComponent(q)}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(`/api/youtube?q=${encodeURIComponent(q)}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.videos) && data.videos.length > 0) {
@@ -124,9 +122,7 @@ export default function HomePage() {
             key={cat}
             onClick={() => loadFeed(cat)}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 ${
-              category === cat
-                ? "bg-white text-black"
-                : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+              category === cat ? "bg-white text-black" : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             }`}
           >
             {cat === "For You" && <Sparkles className="w-3.5 h-3.5" />}
