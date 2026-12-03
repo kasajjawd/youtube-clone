@@ -11,7 +11,7 @@ export default function AccountPage() {
   const [user, setUser] = useState<PlatformAccount | null>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem("yewtube_session_user");
+    const saved = localStorage.getItem("jewtube_session_user");
     setUser(saved ? JSON.parse(saved) : null);
   }, []);
 
@@ -49,8 +49,8 @@ export default function AccountPage() {
 
         <button
           onClick={() => {
-            localStorage.removeItem("yewtube_session_user");
-            window.dispatchEvent(new Event("yewtube-storage-update"));
+            localStorage.removeItem("jewtube_session_user");
+            window.dispatchEvent(new Event("jewtube-storage-update"));
             router.push("/login");
           }}
           className="flex items-center gap-2 bg-zinc-800 hover:bg-red-950 hover:text-red-300 px-4 py-2 rounded-full text-xs font-medium"
