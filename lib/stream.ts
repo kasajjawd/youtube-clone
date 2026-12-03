@@ -1,140 +1,163 @@
-// Pirate-style embed providers used by common movie/TV clones.
-// Prefer IMDb ids (tt…) or TMDB numeric ids. YouTube video ids stay on the YT path.
+// Embed resolvers used by the streaming clones. TMDB ids are the primary
+// handle; IMDb ids are used where a provider accepts them.
 
 export type StreamKind = "movie" | "tv";
 
 export interface StreamTarget {
   kind: StreamKind;
-  /** IMDb id like tt0133093 */
   imdb?: string | null;
-  /** TMDB numeric id as string */
   tmdb?: string | null;
   season?: number | null;
   episode?: number | null;
-  /** Fallback title for providers that accept a query (rare) */
   title?: string | null;
 }
 
 export interface StreamProvider {
   id: string;
   label: string;
-  /** Build embed URL or null if this target can't be served */
   url: (t: StreamTarget) => string | null;
 }
 
-function cleanImdb(id?: string | null): string | null {
+const imdbOf = (id?: string | null) => {
   if (!id) return null;
   const m = String(id).trim().match(/^(tt)?(\d{5,10})$/i);
-  if (!m) return null;
-  return `tt${m[2]}`;
-}
+  return m ? `tt${m[2]}` : null;
+};
 
-function cleanTmdb(id?: string | null): string | null {
-  if (!id) return null;
-  const n = String(id).trim();
+const tmdbOf = (id?: string | null) => {
+  const n = String(id ?? "").trim();
   return /^\d{1,10}$/.test(n) ? n : null;
-}
+};
 
-function se(t: StreamTarget) {
-  const s = t.season != null && t.season > 0 ? t.season : 1;
-  const e = t.episode != null && t.episode > 0 ? t.episode : 1;
-  return { s, e };
-}
+const se = (t: StreamTarget) => ({
+  s: t.season && t.season > 0 ? t.season : 1,
+  e: t.episode && t.episode > 0 ? t.episode : 1,
+});
 
-/** Primary providers — order is the default try list */
 export const STREAM_PROVIDERS: StreamProvider[] = [
   {
-    id: "vidsrc",
-    label: "Vidsrc",
+    id: "vidsrc.to",
+    label: "VidSrc",
     url: (t) => {
-      const imdb = cleanImdb(t.imdb);
-      const tmdb = cleanTmdb(t.tmdb);
-      if (t.kind === "movie") {
-        if (imdb) return `https://vidsrc.to/embed/movie/${imdb}`;
-        if (tmdb) return `https://vidsrc.to/embed/movie/${tmdb}`;
-        return null;
-      }
+      const id = imdbOf(t.imdb) || tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://vidsrc.to/embed/movie/${id}`;
       const { s, e } = se(t);
-      if (imdb) return `https://vidsrc.to/embed/tv/${imdb}/${s}/${e}`;
-      if (tmdb) return `https://vidsrc.to/embed/tv/${tmdb}/${s}/${e}`;
-      return null;
+      return `https://vidsrc.to/embed/tv/${id}/${s}/${e}`;
     },
   },
   {
-    id: "vidsrcme",
-    label: "Vidsrc.me",
+    id: "vidlink",
+    label: "VidLink",
     url: (t) => {
-      const imdb = cleanImdb(t.imdb);
-      const tmdb = cleanTmdb(t.tmdb);
-      if (t.kind === "movie") {
-        if (imdb) return `https://vidsrc.me/embed/movie?imdb=${imdb}`;
-        if (tmdb) return `https://vidsrc.me/embed/movie?tmdb=${tmdb}`;
-        return null;
-      }
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://vidlink.pro/movie/${id}`;
       const { s, e } = se(t);
-      if (imdb) return `https://vidsrc.me/embed/tv?imdb=${imdb}&season=${s}&episode=${e}`;
-      if (tmdb) return `https://vidsrc.me/embed/tv?tmdb=${tmdb}&season=${s}&episode=${e}`;
-      return null;
+      return `https://vidlink.pro/tv/${id}/${s}/${e}`;
     },
   },
   {
-    id: "multiembed",
-    label: "MultiEmbed",
+    id: "videasy",
+    label: "Videasy",
     url: (t) => {
-      const imdb = cleanImdb(t.imdb);
-      const tmdb = cleanTmdb(t.tmdb);
-      if (t.kind === "movie") {
-        if (imdb) return `https://multiembed.mov/?video_id=${imdb}`;
-        if (tmdb) return `https://multiembed.mov/?video_id=${tmdb}&tmdb=1`;
-        return null;
-      }
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://player.videasy.net/movie/${id}`;
       const { s, e } = se(t);
-      if (imdb) return `https://multiembed.mov/?video_id=${imdb}&s=${s}&e=${e}`;
-      if (tmdb) return `https://multiembed.mov/?video_id=${tmdb}&tmdb=1&s=${s}&e=${e}`;
-      return null;
+      return `https://player.videasy.net/tv/${id}/${s}/${e}`;
+    },
+  },
+  {
+    id: "vidsrc.su",
+    label: "VidSrc.su",
+    url: (t) => {
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://vidsrc.su/embed/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://vidsrc.su/embed/tv/${id}/${s}/${e}`;
+    },
+  },
+  {
+    id: "vixsrc",
+    label: "VixSrc",
+    url: (t) => {
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://vixsrc.to/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://vixsrc.to/tv/${id}/${s}/${e}`;
     },
   },
   {
     id: "2embed",
     label: "2Embed",
     url: (t) => {
-      const imdb = cleanImdb(t.imdb);
-      const tmdb = cleanTmdb(t.tmdb);
-      if (t.kind === "movie") {
-        if (imdb) return `https://www.2embed.cc/embed/${imdb}`;
-        if (tmdb) return `https://www.2embed.cc/embed/${tmdb}`;
-        return null;
-      }
+      const id = imdbOf(t.imdb) || tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://www.2embed.cc/embed/${id}`;
       const { s, e } = se(t);
-      if (imdb) return `https://www.2embed.cc/embedtv/${imdb}&s=${s}&e=${e}`;
-      if (tmdb) return `https://www.2embed.cc/embedtv/${tmdb}&s=${s}&e=${e}`;
-      return null;
+      return `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`;
+    },
+  },
+  {
+    id: "multiembed",
+    label: "MultiEmbed",
+    url: (t) => {
+      const imdb = imdbOf(t.imdb);
+      const id = imdb || tmdbOf(t.tmdb);
+      if (!id) return null;
+      const suffix = imdb ? "" : "&tmdb=1";
+      if (t.kind === "movie") return `https://multiembed.mov/?video_id=${id}${suffix}`;
+      const { s, e } = se(t);
+      return `https://multiembed.mov/?video_id=${id}${suffix}&s=${s}&e=${e}`;
+    },
+  },
+  {
+    id: "smashy",
+    label: "SmashyStream",
+    url: (t) => {
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://player.smashy.stream/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://player.smashy.stream/tv/${id}?s=${s}&e=${e}`;
     },
   },
   {
     id: "embedsoap",
     label: "EmbedSoap",
     url: (t) => {
-      const imdb = cleanImdb(t.imdb);
-      const tmdb = cleanTmdb(t.tmdb);
-      if (t.kind === "movie") {
-        if (imdb) return `https://www.embedsoap.com/embed/movie/?imdb=${imdb}`;
-        if (tmdb) return `https://www.embedsoap.com/embed/movie/?id=${tmdb}`;
-        return null;
-      }
+      const imdb = imdbOf(t.imdb);
+      const id = imdb || tmdbOf(t.tmdb);
+      if (!id) return null;
+      const q = imdb ? `imdb=${id}` : `id=${id}`;
+      if (t.kind === "movie") return `https://www.embedsoap.com/embed/movie/?${q}`;
       const { s, e } = se(t);
-      if (imdb) return `https://www.embedsoap.com/embed/tv/?imdb=${imdb}&s=${s}&e=${e}`;
-      if (tmdb) return `https://www.embedsoap.com/embed/tv/?id=${tmdb}&s=${s}&e=${e}`;
-      return null;
+      return `https://www.embedsoap.com/embed/tv/?${q}&s=${s}&e=${e}`;
+    },
+  },
+  {
+    id: "vidsrc.me",
+    label: "VidSrc.me",
+    url: (t) => {
+      const imdb = imdbOf(t.imdb);
+      const id = imdb || tmdbOf(t.tmdb);
+      if (!id) return null;
+      const q = imdb ? `imdb=${id}` : `tmdb=${id}`;
+      if (t.kind === "movie") return `https://vidsrc.me/embed/movie?${q}`;
+      const { s, e } = se(t);
+      return `https://vidsrc.me/embed/tv?${q}&season=${s}&episode=${e}`;
     },
   },
 ];
 
-export function providersFor(target: StreamTarget): { provider: StreamProvider; url: string }[] {
+export function providersFor(target: StreamTarget) {
   const out: { provider: StreamProvider; url: string }[] = [];
-  for (const p of STREAM_PROVIDERS) {
-    const url = p.url(target);
-    if (url) out.push({ provider: p, url });
+  for (const provider of STREAM_PROVIDERS) {
+    const url = provider.url(target);
+    if (url) out.push({ provider, url });
   }
   return out;
 }
