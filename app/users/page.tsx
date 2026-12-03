@@ -3,10 +3,18 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BadgeCheck, Globe, RefreshCw, Search, UserPlus } from "lucide-react";
-import { PlatformAccount } from "@/components/NavbarAndSidebar";
+
+interface DirectoryUser {
+  id: string;
+  name: string;
+  handle: string;
+  bio: string;
+  color: string;
+  joinedAt: string;
+}
 
 export default function UsersDirectoryPage() {
-  const [users, setUsers] = useState<PlatformAccount[]>([]);
+  const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

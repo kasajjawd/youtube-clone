@@ -39,6 +39,9 @@ export interface PublicUser {
   favoriteTopics: string[];
 }
 
+// What other visitors may see. Emails stay private to the account owner.
+export type DirectoryUser = Omit<PublicUser, "email">;
+
 const USERS_KEY = "jewtube:users:v1";
 const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
@@ -116,6 +119,11 @@ export function toPublic(user: StoredUser): PublicUser {
     verified: Boolean(user.verified),
     favoriteTopics: user.favoriteTopics || [],
   };
+}
+
+export function toDirectory(user: StoredUser): DirectoryUser {
+  const { email: _email, ...rest } = toPublic(user);
+  return rest;
 }
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();

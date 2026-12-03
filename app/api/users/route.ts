@@ -11,6 +11,7 @@ import {
   normalizeHandle,
   persistentStorage,
   storageMode,
+  toDirectory,
   toPublic,
   updateUser,
 } from "@/lib/users";
@@ -57,7 +58,7 @@ export async function GET() {
     const publicUsers = users
       .filter((u) => u.verified)
       .sort((a, b) => (a.joinedAt < b.joinedAt ? 1 : -1))
-      .map(toPublic);
+      .map(toDirectory);
     return NextResponse.json({
       users: publicUsers,
       count: publicUsers.length,
