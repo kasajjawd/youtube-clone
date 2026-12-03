@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Film, Star, Tv } from "lucide-react";
+import { Star } from "lucide-react";
 import type { MediaItem } from "@/lib/media";
 
 export default function MediaCard({ item }: { item: MediaItem }) {
@@ -9,25 +9,16 @@ export default function MediaCard({ item }: { item: MediaItem }) {
     item.type === "movie"
       ? `/movies/${encodeURIComponent(item.id)}`
       : `/series/${encodeURIComponent(item.id)}`;
-  const Icon = item.type === "movie" ? Film : Tv;
 
   return (
     <Link href={href} className="group block">
-      <div
-        className={`relative rounded-xl overflow-hidden bg-zinc-800 flex items-center justify-center ${
-          item.type === "movie" ? "aspect-[4/3]" : "aspect-[2/3]"
-        }`}
-      >
-        <Icon className="w-8 h-8 text-zinc-600" />
+      <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-zinc-800">
         {item.thumbnail && (
           <img
             src={item.thumbnail}
             alt={item.title}
             loading="lazy"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-200"
+            className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-200"
           />
         )}
         {typeof item.rating === "number" && (
