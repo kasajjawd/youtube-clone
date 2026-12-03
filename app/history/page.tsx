@@ -6,7 +6,7 @@ import VideoCard, { VideoItem } from "@/components/VideoCard";
 export default function HistoryPage() {
   const [videos, setVideos] = useState<VideoItem[]>([]);
   useEffect(() => {
-    setVideos(JSON.parse(localStorage.getItem("yewtube_history") || "[]"));
+    setVideos(JSON.parse(localStorage.getItem("jewtube_history") || "[]"));
   }, []);
 
   return (
