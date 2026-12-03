@@ -4,8 +4,11 @@ export interface MediaItem {
   title: string;
   year?: string;
   thumbnail?: string;
+  backdrop?: string;
   subtitle?: string;
+  overview?: string;
   rating?: number;
+  source?: "tmdb" | "youtube";
 }
 
 export function stripHtml(input: unknown): string {
