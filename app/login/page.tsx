@@ -51,8 +51,8 @@ export default function LoginPage() {
         setError(data.error || "Could not sign in.");
         return;
       }
-      localStorage.setItem("yewtube_session_user", JSON.stringify(data.user));
-      window.dispatchEvent(new Event("yewtube-storage-update"));
+      localStorage.setItem("jewtube_session_user", JSON.stringify(data.user));
+      window.dispatchEvent(new Event("jewtube-storage-update"));
       router.push("/account");
     } catch {
       setError("Network error while signing in.");
@@ -66,7 +66,7 @@ export default function LoginPage() {
           <Play className="w-5 h-5 fill-white text-white" />
         </span>
         <h1 className="text-xl font-bold">
-          {mode === "register" ? "Create YewTube Account" : "Sign In to YewTube"}
+          {mode === "register" ? "Create JewTube Account" : "Sign In to JewTube"}
         </h1>
       </div>
 
