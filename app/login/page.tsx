@@ -89,6 +89,10 @@ function LoginContent() {
         setDevCode(data.devCode);
         setCode(data.devCode);
       }
+      if (data.user) {
+        remember(data.user);
+        return;
+      }
       if (data.needsVerification) {
         enterVerify(emailClean, data.message || data.error);
         if (data.devCode) setNotice("Dev mode: email delivery is off, so the code is shown below.");

@@ -22,31 +22,30 @@ npm run dev
 `.env` ships with a working TMDB key. Override `TMDB_API_KEY` if you use your
 own.
 
-## Account setup (email verification)
+## Accounts
 
-Accounts are created on the server and only appear in the directory after the
-email is verified. Two pieces are needed:
+Accounts work out of the box — registering signs you in immediately and the
+account appears in `/users`. Two pieces matter for production:
 
-1. **Email delivery** — pick one:
+1. **Persistent storage** — serverless hosts have no writable disk. This app is
+   already wired for **Upstash Redis** (also what Vercel KV provides):
 
-   - **Resend** (recommended, free tier): create an API key at
-     <https://resend.com> and set `RESEND_API_KEY`. Set `EMAIL_FROM` to a sender
-     on a domain you verified with Resend.
-   - **SMTP / Gmail**: set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`,
-     `SMTP_USER=you@gmail.com`, `SMTP_PASS=<Google App Password>` and
-     `EMAIL_FROM=JewTube <you@gmail.com>`.
+   - Upstash: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+   - Vercel KV: link the database to the project and `KV_REST_API_URL` /
+     `KV_REST_API_TOKEN` are injected automatically.
 
-2. **Persistent storage** — serverless hosts have no writable disk:
+   Locally, with no Redis configured, accounts go to `.data/users.json`.
 
-   - **Vercel KV** (Upstash): create a KV database in the Vercel dashboard and
-     link it to the project. `KV_REST_API_URL` / `KV_REST_API_TOKEN` are
-     injected automatically.
-   - **Upstash direct**: set `UPSTASH_REDIS_REST_URL` /
-     `UPSTASH_REDIS_REST_TOKEN`.
+2. **Optional email verification** — off by default. To require a verified
+   email before sign-in:
 
-Set `AUTH_SECRET` to any long random string. Locally, without KV, accounts are
-stored in `.data/users.json`. For local testing without an email provider set
-`ALLOW_DEV_VERIFICATION=1` and the code is shown in the UI.
+   - Set `REQUIRE_EMAIL_VERIFICATION=1`.
+   - Add a mailer: `RESEND_API_KEY` + `EMAIL_FROM`, or SMTP (`SMTP_HOST`,
+     `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`).
+   - Set `AUTH_SECRET` to a long random string.
+
+   Without a mailer, set `ALLOW_DEV_VERIFICATION=1` for local testing and the
+   code is shown in the UI.
 
 ## Deployment
 

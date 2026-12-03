@@ -46,7 +46,7 @@ export default function AccountPage() {
             <p className="text-xs text-zinc-400">
               {user.handle} • {user.email}
             </p>
-            <p className="text-[11px] text-emerald-400 mt-1">Email verified</p>
+            <p className="text-[11px] text-emerald-400 mt-1">Account active</p>
             <p className="text-sm text-zinc-300 mt-1.5">{user.bio}</p>
           </div>
         </div>

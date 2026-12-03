@@ -48,7 +48,7 @@ export default function UsersDirectoryPage() {
             JewTube Users
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Search and discover verified accounts on JewTube.
+            Search and discover accounts on JewTube.
           </p>
         </div>
 
@@ -104,7 +104,7 @@ export default function UsersDirectoryPage() {
       ) : filtered.length === 0 ? (
         <p className="text-sm text-zinc-400">
           {users.length === 0
-            ? "No verified accounts yet. Be the first to join."
+            ? "No accounts yet. Be the first to join."
             : "No users match that search."}
         </p>
       ) : (

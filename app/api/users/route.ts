@@ -22,6 +22,9 @@ export const dynamic = "force-dynamic";
 const CODE_TTL_MS = 15 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_ATTEMPTS = 6;
+// Email verification is off by default. Set REQUIRE_EMAIL_VERIFICATION=1 once a
+// mailer (Resend or SMTP) is configured to turn the code flow back on.
+const REQUIRE_VERIFICATION = process.env.REQUIRE_EMAIL_VERIFICATION === "1";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const COLOR_RE = /^bg-[a-z]+-600$/;
 
@@ -129,16 +132,6 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!emailProvider && !devVerificationAllowed) {
-        return NextResponse.json(
-          {
-            error:
-              "Email delivery is not configured on this server, so accounts cannot be verified. Add RESEND_API_KEY or SMTP settings.",
-            code: "EMAIL_NOT_CONFIGURED",
-          },
-          { status: 503 }
-        );
-      }
       if (!persistentStorage && process.env.VERCEL) {
         return NextResponse.json(
           {
@@ -149,8 +142,27 @@ export async function POST(req: NextRequest) {
           { status: 503 }
         );
       }
+      if (REQUIRE_VERIFICATION && !emailProvider && !devVerificationAllowed) {
+        return NextResponse.json(
+          {
+            error:
+              "Email delivery is not configured on this server, so accounts cannot be verified. Add RESEND_API_KEY or SMTP settings.",
+            code: "EMAIL_NOT_CONFIGURED",
+          },
+          { status: 503 }
+        );
+      }
 
       const user = await createUser({ email, password, name, handle, bio, color });
+
+      if (!REQUIRE_VERIFICATION) {
+        const activated = await updateUser(email, { verified: true, verification: undefined });
+        return NextResponse.json({
+          user: toPublic(activated || user),
+          message: "Account created.",
+        });
+      }
+
       const code = await issueCode(email);
 
       if (!emailProvider) {
@@ -298,6 +310,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Wrong email or password." }, { status: 401 });
       }
       if (!user.verified) {
+        if (!REQUIRE_VERIFICATION) {
+          const activated = await updateUser(email, { verified: true, verification: undefined });
+          return NextResponse.json({ user: toPublic(activated || user) });
+        }
         let devCode: string | undefined;
         const sentAt = user.verification?.sentAt || 0;
         if (Date.now() - sentAt > RESEND_COOLDOWN_MS) {
