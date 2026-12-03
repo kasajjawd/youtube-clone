@@ -17,6 +17,7 @@ import {
   Monitor,
   Smartphone,
 } from "lucide-react";
+import { migrateLegacyStorage } from "@/lib/storage";
 
 export interface PlatformAccount {
   id: string;
@@ -31,11 +32,7 @@ export interface PlatformAccount {
 
 type ViewMode = "pc" | "mobile";
 
-export default function NavbarAndSidebar({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function NavbarAndSidebar({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -50,11 +47,11 @@ export default function NavbarAndSidebar({
 
   const syncLocalState = () => {
     try {
-      const savedSession = localStorage.getItem("yewtube_session_user");
-      const savedSubs = localStorage.getItem("yewtube_subs");
-      const savedHistory = localStorage.getItem("yewtube_history");
-      const savedLiked = localStorage.getItem("yewtube_liked");
-      const mode = localStorage.getItem("yewtube_view_mode");
+      const savedSession = localStorage.getItem("jewtube_session_user");
+      const savedSubs = localStorage.getItem("jewtube_subs");
+      const savedHistory = localStorage.getItem("jewtube_history");
+      const savedLiked = localStorage.getItem("jewtube_liked");
+      const mode = localStorage.getItem("jewtube_view_mode");
 
       setCurrentUser(savedSession ? JSON.parse(savedSession) : null);
       setSubscriptions(savedSubs ? JSON.parse(savedSubs) : []);
@@ -71,6 +68,7 @@ export default function NavbarAndSidebar({
   }, [searchParams]);
 
   useEffect(() => {
+    migrateLegacyStorage();
     syncLocalState();
     fetch("/api/users")
       .then((r) => r.json())
@@ -79,33 +77,32 @@ export default function NavbarAndSidebar({
       })
       .catch(() => {});
 
-    window.addEventListener("yewtube-storage-update", syncLocalState);
-    return () => window.removeEventListener("yewtube-storage-update", syncLocalState);
+    window.addEventListener("jewtube-storage-update", syncLocalState);
+    return () => window.removeEventListener("jewtube-storage-update", syncLocalState);
   }, [pathname]);
 
   // Mobile mode: park the user on /phone until they switch back or leave
   useEffect(() => {
     if (viewMode !== "mobile") return;
     if (pathname === "/phone") return;
-    // Allow direct navigation to content, but first visit after toggle goes to guide
-    const guided = sessionStorage.getItem("yewtube_mobile_guided");
+    const guided = sessionStorage.getItem("jewtube_mobile_guided");
     if (!guided) {
-      sessionStorage.setItem("yewtube_mobile_guided", "1");
+      sessionStorage.setItem("jewtube_mobile_guided", "1");
       router.replace("/phone");
     }
   }, [viewMode, pathname, router]);
 
   const setMode = (mode: ViewMode) => {
     try {
-      localStorage.setItem("yewtube_view_mode", mode);
-      window.dispatchEvent(new Event("yewtube-storage-update"));
+      localStorage.setItem("jewtube_view_mode", mode);
+      window.dispatchEvent(new Event("jewtube-storage-update"));
     } catch {
       /* ignore */
     }
     setViewMode(mode);
     if (mode === "mobile") {
       try {
-        sessionStorage.removeItem("yewtube_mobile_guided");
+        sessionStorage.removeItem("jewtube_mobile_guided");
       } catch {
         /* ignore */
       }
@@ -126,23 +123,18 @@ export default function NavbarAndSidebar({
       active ? "bg-zinc-800 font-semibold text-white" : "hover:bg-zinc-800/60 text-zinc-200"
     }`;
 
-  // Minimal chrome on the install guide
   if (pathname === "/phone") {
     return <div className="min-h-screen">{children}</div>;
   }
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Top Navbar */}
       <header className="sticky top-0 z-50 flex items-center justify-between bg-[#0f0f0f]/95 backdrop-blur px-4 h-14 border-b border-zinc-800">
-        <Link
-          href="/"
-          className="flex items-center gap-1.5 font-bold text-xl tracking-tight shrink-0"
-        >
+        <Link href="/" className="flex items-center gap-1.5 font-bold text-xl tracking-tight shrink-0">
           <span className="bg-emerald-600 p-1.5 rounded-lg flex items-center justify-center">
             <Play className="w-4 h-4 fill-white text-white" />
           </span>
-          <span className="hidden xs:inline sm:inline">YewTube</span>
+          <span className="hidden xs:inline sm:inline">JewTube</span>
         </Link>
 
         <form onSubmit={handleSearch} className="flex flex-1 max-w-xl mx-2 sm:mx-4 min-w-0">
@@ -150,7 +142,7 @@ export default function NavbarAndSidebar({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search videos or creators..."
+            placeholder="Search videos, movies, shows..."
             className="w-full bg-[#121212] border border-zinc-700 rounded-l-full px-3 sm:px-4 py-1.5 text-sm focus:outline-none focus:border-emerald-500 min-w-0"
           />
           <button
@@ -162,7 +154,6 @@ export default function NavbarAndSidebar({
         </form>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* PC / Mobile mode switch */}
           <div className="flex items-center bg-zinc-900 border border-zinc-700 rounded-full p-0.5">
             <button
               type="button"
@@ -215,7 +206,6 @@ export default function NavbarAndSidebar({
       </header>
 
       <div className="flex flex-1">
-        {/* Left Sidebar — hidden on small screens and soft-hidden in mobile mode */}
         <aside
           className={`${
             viewMode === "mobile" ? "hidden" : "hidden md:flex"
@@ -244,7 +234,7 @@ export default function NavbarAndSidebar({
 
           <Link href="/users" className={navItemClass("/users")}>
             <Globe className="w-5 h-5 text-emerald-400" />
-            <span>YewTube Users {usersCount > 0 ? `(${usersCount})` : ""}</span>
+            <span>JewTube Users {usersCount > 0 ? `(${usersCount})` : ""}</span>
           </Link>
 
           <div className="my-2 border-t border-zinc-800" />
@@ -297,11 +287,8 @@ export default function NavbarAndSidebar({
           )}
         </aside>
 
-        {/* Main Page Content */}
         <main
-          className={`flex-1 overflow-x-hidden ${
-            viewMode === "mobile" ? "p-3" : "p-4 md:p-6"
-          }`}
+          className={`flex-1 overflow-x-hidden ${viewMode === "mobile" ? "p-3" : "p-4 md:p-6"}`}
         >
           {children}
         </main>
