@@ -6,7 +6,7 @@ import VideoCard, { VideoItem } from "@/components/VideoCard";
 export default function LikedPage() {
   const [videos, setVideos] = useState<VideoItem[]>([]);
   useEffect(() => {
-    setVideos(JSON.parse(localStorage.getItem("yewtube_liked") || "[]"));
+    setVideos(JSON.parse(localStorage.getItem("jewtube_liked") || "[]"));
   }, []);
 
   return (

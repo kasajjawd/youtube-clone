@@ -41,7 +41,7 @@ function ChannelContent() {
       .then((data) => {
         if (data.channel) {
           setChannel(data.channel);
-          const subs: string[] = JSON.parse(localStorage.getItem("yewtube_subs") || "[]");
+          const subs: string[] = JSON.parse(localStorage.getItem("jewtube_subs") || "[]");
           setIsSubscribed(subs.includes(data.channel.title));
         }
         setVideos(data.videos || []);
@@ -50,13 +50,13 @@ function ChannelContent() {
   }, [rawId, nameParam, activeTab]);
 
   const toggleSubscribe = () => {
-    const subs: string[] = JSON.parse(localStorage.getItem("yewtube_subs") || "[]");
+    const subs: string[] = JSON.parse(localStorage.getItem("jewtube_subs") || "[]");
     const updated = isSubscribed
       ? subs.filter((c) => c !== channel.title)
       : [channel.title, ...subs];
-    localStorage.setItem("yewtube_subs", JSON.stringify(updated));
+    localStorage.setItem("jewtube_subs", JSON.stringify(updated));
     setIsSubscribed(!isSubscribed);
-    window.dispatchEvent(new Event("yewtube-storage-update"));
+    window.dispatchEvent(new Event("jewtube-storage-update"));
   };
 
   const switchTab = (tabId: string) => {

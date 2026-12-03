@@ -34,16 +34,41 @@ const se = (t: StreamTarget) => ({
   e: t.episode && t.episode > 0 ? t.episode : 1,
 });
 
+// Ordered by how reliably each one responds for movies and episodes. All are
+// public embed players in the same family Flixer/VidSrc-style clones use; the
+// UI lets the viewer switch servers when one is slow or region-blocked.
 export const STREAM_PROVIDERS: StreamProvider[] = [
   {
-    id: "vidsrc.to",
+    id: "vidfast",
+    label: "VidFast",
+    url: (t) => {
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://vidfast.pro/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://vidfast.pro/tv/${id}/${s}/${e}`;
+    },
+  },
+  {
+    id: "vidsrc.xyz",
     label: "VidSrc",
     url: (t) => {
-      const id = imdbOf(t.imdb) || tmdbOf(t.tmdb);
+      const id = tmdbOf(t.tmdb);
       if (!id) return null;
-      if (t.kind === "movie") return `https://vidsrc.to/embed/movie/${id}`;
+      if (t.kind === "movie") return `https://vidsrc.xyz/embed/movie?tmdb=${id}`;
       const { s, e } = se(t);
-      return `https://vidsrc.to/embed/tv/${id}/${s}/${e}`;
+      return `https://vidsrc.xyz/embed/tv?tmdb=${id}&season=${s}&episode=${e}`;
+    },
+  },
+  {
+    id: "embed.su",
+    label: "Embed.su",
+    url: (t) => {
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://embed.su/embed/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://embed.su/embed/tv/${id}/${s}/${e}`;
     },
   },
   {
@@ -69,6 +94,50 @@ export const STREAM_PROVIDERS: StreamProvider[] = [
     },
   },
   {
+    id: "autoembed",
+    label: "AutoEmbed",
+    url: (t) => {
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://player.autoembed.cc/embed/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://player.autoembed.cc/embed/tv/${id}/${s}/${e}`;
+    },
+  },
+  {
+    id: "vidsrc.to",
+    label: "VidSrc.to",
+    url: (t) => {
+      const id = imdbOf(t.imdb) || tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://vidsrc.to/embed/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://vidsrc.to/embed/tv/${id}/${s}/${e}`;
+    },
+  },
+  {
+    id: "111movies",
+    label: "111Movies",
+    url: (t) => {
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://111movies.com/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://111movies.com/tv/${id}/${s}/${e}`;
+    },
+  },
+  {
+    id: "moviesapi",
+    label: "MoviesAPI",
+    url: (t) => {
+      const id = tmdbOf(t.tmdb);
+      if (!id) return null;
+      if (t.kind === "movie") return `https://moviesapi.club/movie/${id}`;
+      const { s, e } = se(t);
+      return `https://moviesapi.club/tv/${id}-${s}-${e}`;
+    },
+  },
+  {
     id: "vidsrc.su",
     label: "VidSrc.su",
     url: (t) => {
@@ -77,17 +146,6 @@ export const STREAM_PROVIDERS: StreamProvider[] = [
       if (t.kind === "movie") return `https://vidsrc.su/embed/movie/${id}`;
       const { s, e } = se(t);
       return `https://vidsrc.su/embed/tv/${id}/${s}/${e}`;
-    },
-  },
-  {
-    id: "vixsrc",
-    label: "VixSrc",
-    url: (t) => {
-      const id = tmdbOf(t.tmdb);
-      if (!id) return null;
-      if (t.kind === "movie") return `https://vixsrc.to/movie/${id}`;
-      const { s, e } = se(t);
-      return `https://vixsrc.to/tv/${id}/${s}/${e}`;
     },
   },
   {
@@ -102,16 +160,14 @@ export const STREAM_PROVIDERS: StreamProvider[] = [
     },
   },
   {
-    id: "multiembed",
-    label: "MultiEmbed",
+    id: "vixsrc",
+    label: "VixSrc",
     url: (t) => {
-      const imdb = imdbOf(t.imdb);
-      const id = imdb || tmdbOf(t.tmdb);
+      const id = tmdbOf(t.tmdb);
       if (!id) return null;
-      const suffix = imdb ? "" : "&tmdb=1";
-      if (t.kind === "movie") return `https://multiembed.mov/?video_id=${id}${suffix}`;
+      if (t.kind === "movie") return `https://vixsrc.to/movie/${id}`;
       const { s, e } = se(t);
-      return `https://multiembed.mov/?video_id=${id}${suffix}&s=${s}&e=${e}`;
+      return `https://vixsrc.to/tv/${id}/${s}/${e}`;
     },
   },
   {
@@ -123,6 +179,19 @@ export const STREAM_PROVIDERS: StreamProvider[] = [
       if (t.kind === "movie") return `https://player.smashy.stream/movie/${id}`;
       const { s, e } = se(t);
       return `https://player.smashy.stream/tv/${id}?s=${s}&e=${e}`;
+    },
+  },
+  {
+    id: "multiembed",
+    label: "MultiEmbed",
+    url: (t) => {
+      const imdb = imdbOf(t.imdb);
+      const id = imdb || tmdbOf(t.tmdb);
+      if (!id) return null;
+      const suffix = imdb ? "" : "&tmdb=1";
+      if (t.kind === "movie") return `https://multiembed.mov/?video_id=${id}${suffix}`;
+      const { s, e } = se(t);
+      return `https://multiembed.mov/?video_id=${id}${suffix}&s=${s}&e=${e}`;
     },
   },
   {

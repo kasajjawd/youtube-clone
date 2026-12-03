@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Clock, Star } from "lucide-react";
 import EmbedPlayer, { type PlayerSource } from "@/components/EmbedPlayer";
+import { providersFor } from "@/lib/stream";
 
 interface Movie {
   id: string;
@@ -16,6 +17,7 @@ interface Movie {
   rating: number | null;
   genres: string[];
   poster: string;
+  imdb: string | null;
   providers: PlayerSource[];
   cast: { name: string; character: string; photo: string }[];
   trailer: string | null;
@@ -34,6 +36,19 @@ export default function MoviePage() {
       .then((d) => (d.error ? setError(d.error) : setM(d)))
       .catch(() => setError("Could not load this movie."));
   }, [id]);
+
+  // Build stream sources on the client as well, so movies behave exactly like
+  // series episodes even if the details endpoint omits them.
+  const sources = useMemo<PlayerSource[]>(() => {
+    if (!m) return [];
+    const built = providersFor({
+      kind: "movie",
+      imdb: m.imdb,
+      tmdb: m.id,
+      title: m.title,
+    }).map((p) => ({ id: p.provider.id, label: p.provider.label, url: p.url }));
+    return built.length > 0 ? built : m.providers || [];
+  }, [m]);
 
   if (error)
     return (
@@ -65,7 +80,7 @@ export default function MoviePage() {
         <ArrowLeft className="w-4 h-4" /> Movies &amp; Series
       </Link>
 
-      <EmbedPlayer title={m.title} sources={m.providers} videoId={m.trailer} />
+      <EmbedPlayer title={m.title} sources={sources} videoId={m.trailer} />
 
       <div className="flex gap-5 mt-5">
         {m.poster && (

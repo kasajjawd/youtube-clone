@@ -5,8 +5,8 @@
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p";
 
-const KEY = process.env.TMDB_API_KEY || "";
-const TOKEN = process.env.TMDB_ACCESS_TOKEN || "";
+const KEY = (process.env.TMDB_API_KEY || "").trim();
+const TOKEN = (process.env.TMDB_ACCESS_TOKEN || "").trim();
 
 export const tmdbConfigured = Boolean(KEY || TOKEN);
 

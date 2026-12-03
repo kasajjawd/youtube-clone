@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogOut } from "lucide-react";
+import { BadgeCheck, LogOut } from "lucide-react";
 import { PlatformAccount } from "@/components/NavbarAndSidebar";
 
 export default function AccountPage() {
@@ -39,10 +39,14 @@ export default function AccountPage() {
             {user.name[0]?.toUpperCase()}
           </div>
           <div>
-            <h1 className="text-2xl font-bold">{user.name}</h1>
+            <h1 className="text-2xl font-bold flex items-center gap-1.5">
+              {user.name}
+              <BadgeCheck className="w-5 h-5 text-emerald-400" />
+            </h1>
             <p className="text-xs text-zinc-400">
               {user.handle} • {user.email}
             </p>
+            <p className="text-[11px] text-emerald-400 mt-1">Email verified</p>
             <p className="text-sm text-zinc-300 mt-1.5">{user.bio}</p>
           </div>
         </div>

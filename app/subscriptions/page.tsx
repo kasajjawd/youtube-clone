@@ -8,7 +8,7 @@ export default function SubscriptionsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const subs: string[] = JSON.parse(localStorage.getItem("yewtube_subs") || "[]");
+    const subs: string[] = JSON.parse(localStorage.getItem("jewtube_subs") || "[]");
     if (subs.length === 0) {
       setLoading(false);
       return;

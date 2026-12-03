@@ -14,8 +14,6 @@ import {
   LogIn,
   Globe,
   Clapperboard,
-  Monitor,
-  Smartphone,
 } from "lucide-react";
 import { migrateLegacyStorage } from "@/lib/storage";
 
@@ -28,9 +26,8 @@ export interface PlatformAccount {
   bio: string;
   joinedAt: string;
   favoriteTopics: string[];
+  verified?: boolean;
 }
-
-type ViewMode = "pc" | "mobile";
 
 export default function NavbarAndSidebar({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -43,7 +40,6 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
   const [historyCount, setHistoryCount] = useState(0);
   const [likedCount, setLikedCount] = useState(0);
   const [usersCount, setUsersCount] = useState(0);
-  const [viewMode, setViewMode] = useState<ViewMode>("pc");
 
   const syncLocalState = () => {
     try {
@@ -51,13 +47,11 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
       const savedSubs = localStorage.getItem("jewtube_subs");
       const savedHistory = localStorage.getItem("jewtube_history");
       const savedLiked = localStorage.getItem("jewtube_liked");
-      const mode = localStorage.getItem("jewtube_view_mode");
 
       setCurrentUser(savedSession ? JSON.parse(savedSession) : null);
       setSubscriptions(savedSubs ? JSON.parse(savedSubs) : []);
       setHistoryCount(savedHistory ? JSON.parse(savedHistory).length : 0);
       setLikedCount(savedLiked ? JSON.parse(savedLiked).length : 0);
-      setViewMode(mode === "mobile" ? "mobile" : "pc");
     } catch {
       // Ignore storage errors
     }
@@ -81,37 +75,6 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
     return () => window.removeEventListener("jewtube-storage-update", syncLocalState);
   }, [pathname]);
 
-  // Mobile mode: park the user on /phone until they switch back or leave
-  useEffect(() => {
-    if (viewMode !== "mobile") return;
-    if (pathname === "/phone") return;
-    const guided = sessionStorage.getItem("jewtube_mobile_guided");
-    if (!guided) {
-      sessionStorage.setItem("jewtube_mobile_guided", "1");
-      router.replace("/phone");
-    }
-  }, [viewMode, pathname, router]);
-
-  const setMode = (mode: ViewMode) => {
-    try {
-      localStorage.setItem("jewtube_view_mode", mode);
-      window.dispatchEvent(new Event("jewtube-storage-update"));
-    } catch {
-      /* ignore */
-    }
-    setViewMode(mode);
-    if (mode === "mobile") {
-      try {
-        sessionStorage.removeItem("jewtube_mobile_guided");
-      } catch {
-        /* ignore */
-      }
-      router.push("/phone");
-    } else if (pathname === "/phone") {
-      router.push("/");
-    }
-  };
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!search.trim()) return;
@@ -122,10 +85,6 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
     `flex items-center gap-4 px-3 py-2.5 rounded-xl text-sm transition text-left ${
       active ? "bg-zinc-800 font-semibold text-white" : "hover:bg-zinc-800/60 text-zinc-200"
     }`;
-
-  if (pathname === "/phone") {
-    return <div className="min-h-screen">{children}</div>;
-  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -154,31 +113,6 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
         </form>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div className="flex items-center bg-zinc-900 border border-zinc-700 rounded-full p-0.5">
-            <button
-              type="button"
-              onClick={() => setMode("pc")}
-              title="PC mode"
-              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
-                viewMode === "pc" ? "bg-zinc-100 text-black" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              <Monitor className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">PC</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("mobile")}
-              title="Mobile mode"
-              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
-                viewMode === "mobile" ? "bg-emerald-600 text-white" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Mobile</span>
-            </button>
-          </div>
-
           {currentUser ? (
             <Link
               href="/account"
@@ -206,11 +140,7 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
       </header>
 
       <div className="flex flex-1">
-        <aside
-          className={`${
-            viewMode === "mobile" ? "hidden" : "hidden md:flex"
-          } flex-col w-56 p-3 gap-1 border-r border-zinc-800/70 shrink-0`}
-        >
+        <aside className="hidden md:flex flex-col w-56 p-3 gap-1 border-r border-zinc-800/70 shrink-0">
           <Link href="/" className={navItemClass("/")}>
             <Home className="w-5 h-5" />
             <span>Home</span>
@@ -260,11 +190,6 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
             <span>Liked Videos ({likedCount})</span>
           </Link>
 
-          <Link href="/phone" className={navItemClass("/phone")}>
-            <Smartphone className="w-5 h-5 text-emerald-400" />
-            <span>Install app</span>
-          </Link>
-
           {subscriptions.length > 0 && (
             <>
               <div className="my-2 border-t border-zinc-800" />
@@ -287,11 +212,7 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
           )}
         </aside>
 
-        <main
-          className={`flex-1 overflow-x-hidden ${viewMode === "mobile" ? "p-3" : "p-4 md:p-6"}`}
-        >
-          {children}
-        </main>
+        <main className="flex-1 overflow-x-hidden p-4 md:p-6">{children}</main>
       </div>
     </div>
   );
