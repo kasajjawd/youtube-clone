@@ -38,19 +38,18 @@ function WatchContent() {
     };
     setVideo(currentItem);
 
-    // Save to history
     try {
-      const hist: VideoItem[] = JSON.parse(localStorage.getItem("yewtube_history") || "[]");
+      const hist: VideoItem[] = JSON.parse(localStorage.getItem("jewtube_history") || "[]");
       const updated = [currentItem, ...hist.filter((v) => v.id !== videoId)].slice(0, 50);
-      localStorage.setItem("yewtube_history", JSON.stringify(updated));
+      localStorage.setItem("jewtube_history", JSON.stringify(updated));
 
-      const liked: VideoItem[] = JSON.parse(localStorage.getItem("yewtube_liked") || "[]");
+      const liked: VideoItem[] = JSON.parse(localStorage.getItem("jewtube_liked") || "[]");
       setIsLiked(liked.some((v) => v.id === videoId));
 
-      const subs: string[] = JSON.parse(localStorage.getItem("yewtube_subs") || "[]");
+      const subs: string[] = JSON.parse(localStorage.getItem("jewtube_subs") || "[]");
       setIsSubscribed(subs.includes(initialChannel));
 
-      window.dispatchEvent(new Event("yewtube-storage-update"));
+      window.dispatchEvent(new Event("jewtube-storage-update"));
     } catch {}
 
     fetch(`/api/youtube?videoId=${encodeURIComponent(videoId)}`)
@@ -68,29 +67,27 @@ function WatchContent() {
   }, [videoId, initialTitle, initialChannel, initialChannelId]);
 
   const toggleLike = () => {
-    const liked: VideoItem[] = JSON.parse(localStorage.getItem("yewtube_liked") || "[]");
-    const updated = isLiked
-      ? liked.filter((v) => v.id !== video.id)
-      : [video, ...liked];
-    localStorage.setItem("yewtube_liked", JSON.stringify(updated));
+    const liked: VideoItem[] = JSON.parse(localStorage.getItem("jewtube_liked") || "[]");
+    const updated = isLiked ? liked.filter((v) => v.id !== video.id) : [video, ...liked];
+    localStorage.setItem("jewtube_liked", JSON.stringify(updated));
     setIsLiked(!isLiked);
-    window.dispatchEvent(new Event("yewtube-storage-update"));
+    window.dispatchEvent(new Event("jewtube-storage-update"));
   };
 
   const toggleSubscribe = () => {
-    const subs: string[] = JSON.parse(localStorage.getItem("yewtube_subs") || "[]");
+    const subs: string[] = JSON.parse(localStorage.getItem("jewtube_subs") || "[]");
     const updated = isSubscribed
       ? subs.filter((c) => c !== video.channelTitle)
       : [video.channelTitle, ...subs];
-    localStorage.setItem("yewtube_subs", JSON.stringify(updated));
+    localStorage.setItem("jewtube_subs", JSON.stringify(updated));
     setIsSubscribed(!isSubscribed);
-    window.dispatchEvent(new Event("yewtube-storage-update"));
+    window.dispatchEvent(new Event("jewtube-storage-update"));
   };
 
   const handleAddComment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim()) return;
-    const session = localStorage.getItem("yewtube_session_user");
+    const session = localStorage.getItem("jewtube_session_user");
     const user = session ? JSON.parse(session) : null;
     setComments((prev) => [
       {
@@ -206,7 +203,6 @@ function WatchContent() {
         </div>
       </div>
 
-      {/* Up Next */}
       <div className="space-y-3">
         <h3 className="font-semibold text-sm text-zinc-400">Up Next</h3>
         {related.map((v) => (
