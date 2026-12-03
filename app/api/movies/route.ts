@@ -1,68 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
+import { httpsify } from "@/lib/media";
 import type { MediaItem } from "@/lib/media";
-import { FILTER_VIDEO_OVER_20, cleanTitle, isPreferred, norm, searchVideos } from "@/lib/ytsource";
+import { MOVIE_GENRES, discoverMovies, img, searchMovies, tmdbConfigured } from "@/lib/tmdb";
 
-// Source: full-length movies on YouTube (free, ad-supported uploads), played in
-// YouTube's own embedded player. Replaces the old Internet Archive source.
 export const dynamic = "force-dynamic";
-
-const PAGE_SIZE = 24;
-const MIN_MINUTES = 60;
-
-const GENRES: Record<string, string> = {
-  popular: "full movie",
-  action: "action full movie",
-  comedy: "comedy full movie",
-  drama: "drama full movie",
-  horror: "horror full movie",
-  scifi: "sci-fi full movie",
-  family: "family full movie",
-};
-
-const JUNK = /\b(trailer|review|reaction|explained|recap|ending|teaser|clip|scene|soundtrack|audiobook|podcast)\b/i;
+const PAGE_SIZE = 20;
 
 export async function GET(req: NextRequest) {
+  if (!tmdbConfigured) {
+    return NextResponse.json(
+      { items: [], total: 0, error: "TMDB key missing.", code: "NO_TMDB" },
+      { status: 503 }
+    );
+  }
+
   const sp = req.nextUrl.searchParams;
   const q = (sp.get("q") || "").trim().slice(0, 80);
-  const page = Math.min(Math.max(parseInt(sp.get("page") || "1", 10) || 1, 1), 20);
-  const genre = GENRES[sp.get("sort") || ""] || GENRES.popular;
-
-  const query = q ? `${q} full movie` : genre;
+  const page = Math.min(Math.max(parseInt(sp.get("page") || "1", 10) || 1, 1), 500);
+  const genre = MOVIE_GENRES[sp.get("genre") || ""];
 
   try {
-    const found = await searchVideos(query, { pages: 5, filter: FILTER_VIDEO_OVER_20 });
-    const wanted = q ? norm(q).split(" ").filter(Boolean) : [];
+    const data = q ? await searchMovies(q, page) : await discoverMovies(page, genre);
 
-    const kept = found
-      .filter((v) => v.minutes >= MIN_MINUTES && v.minutes <= 240 && !JUNK.test(v.title))
-      .filter((v) => {
-        const t = norm(v.title);
-        return wanted.every((w) => t.includes(w));
-      })
-      .map((v, i) => ({ v, i }))
-      .sort((a, b) => Number(isPreferred(b.v.channelTitle)) - Number(isPreferred(a.v.channelTitle)) || a.i - b.i)
-      .map(({ v }) => v);
-
-    const slice = kept.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    const items: MediaItem[] = slice.map((v) => ({
-      id: v.id,
-      type: "movie",
-      title: cleanTitle(v.title) || v.title,
-      year: v.title.match(/\b(19|20)\d{2}\b/)?.[0],
-      thumbnail: v.thumbnail,
-      subtitle: [v.channelTitle, v.durationText].filter(Boolean).join(" • "),
-    }));
+    const items: MediaItem[] = (data.results || [])
+      .filter((m: any) => m.id && (m.title || m.original_title))
+      .map((m: any) => ({
+        id: String(m.id),
+        type: "movie",
+        title: m.title || m.original_title,
+        year: m.release_date ? String(m.release_date).slice(0, 4) : undefined,
+        thumbnail: httpsify(img.poster(m.poster_path)),
+        backdrop: httpsify(img.backdrop(m.backdrop_path)),
+        overview: m.overview || undefined,
+        rating:
+          typeof m.vote_average === "number" && m.vote_average > 0 ? m.vote_average : undefined,
+        source: "tmdb",
+      }));
 
     return NextResponse.json({
       items,
-      total: kept.length,
+      total: Math.min(data.total_results || 0, (data.total_pages || 0) * PAGE_SIZE),
       page,
       pageSize: PAGE_SIZE,
-      source: "YouTube",
+      source: "TMDB",
     });
   } catch {
     return NextResponse.json(
-      { items: [], total: 0, page, pageSize: PAGE_SIZE, error: "Could not reach the movie source." },
+      { items: [], total: 0, error: "Catalog unreachable." },
       { status: 502 }
     );
   }
