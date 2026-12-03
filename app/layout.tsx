@@ -4,15 +4,11 @@ import "./globals.css";
 import NavbarAndSidebar from "@/components/NavbarAndSidebar";
 
 export const metadata: Metadata = {
-  title: "YewTube",
-  description: "Watch, search, and explore creators on YewTube",
+  title: "JewTube",
+  description: "Stream movies and series, plus the usual video feed",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body className="bg-[#0f0f0f] text-white antialiased">
