@@ -42,8 +42,13 @@ export default function StreamPlayer({
     setActive(0);
   };
 
+  const pickEpisode = (next: number) => {
+    setEpisode(next);
+    setActive(0);
+  };
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10">
         {current ? (
           <iframe
@@ -61,37 +66,6 @@ export default function StreamPlayer({
           </div>
         )}
       </div>
-
-      {kind === "tv" && seasons.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={season}
-            onChange={(e) => pickSeason(Number(e.target.value))}
-            className="rounded-lg border border-white/10 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100"
-          >
-            {seasons.map((s) => (
-              <option key={s} value={s}>
-                Season {s}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={episode}
-            onChange={(e) => {
-              setEpisode(Number(e.target.value));
-              setActive(0);
-            }}
-            className="rounded-lg border border-white/10 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100"
-          >
-            {Array.from({ length: episodeCount }, (_, i) => i + 1).map((ep) => (
-              <option key={ep} value={ep}>
-                Episode {ep}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {providers.map((p, i) => (
@@ -119,6 +93,54 @@ export default function StreamPlayer({
           </a>
         )}
       </div>
+
+      {kind === "tv" && seasons.length > 0 && (
+        <div className="space-y-3 rounded-xl border border-white/10 bg-neutral-900/60 p-3">
+          <div>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+              Season
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {seasons.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => pickSeason(s)}
+                  className={
+                    "min-w-9 rounded-lg px-2.5 py-1.5 text-sm font-medium transition " +
+                    (s === season
+                      ? "bg-white text-black"
+                      : "bg-white/10 text-neutral-200 hover:bg-white/20")
+                  }
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+              Episode
+            </p>
+            <div className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto sm:grid-cols-10 md:grid-cols-12">
+              {Array.from({ length: episodeCount }, (_, i) => i + 1).map((ep) => (
+                <button
+                  key={ep}
+                  onClick={() => pickEpisode(ep)}
+                  className={
+                    "aspect-square rounded-lg text-sm font-medium transition " +
+                    (ep === episode
+                      ? "bg-white text-black"
+                      : "bg-white/10 text-neutral-200 hover:bg-white/20")
+                  }
+                >
+                  {ep}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
