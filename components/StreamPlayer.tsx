@@ -115,13 +115,13 @@ export default function StreamPlayer({
                   key={s}
                   onClick={() => pickSeason(s)}
                   className={
-                    "min-w-9 rounded-lg px-2.5 py-1.5 text-sm font-medium transition " +
+                    "rounded-lg px-3 py-1.5 text-sm font-medium transition " +
                     (s === season
                       ? "bg-white text-black"
                       : "bg-white/10 text-neutral-200 hover:bg-white/20")
                   }
                 >
-                  {s}
+                  Season {s}
                 </button>
               ))}
             </div>
@@ -139,12 +139,21 @@ export default function StreamPlayer({
                     <button
                       onClick={() => pickEpisode(ep.n)}
                       className={
-                        "flex w-full gap-3 rounded-lg p-2 text-left transition " +
+                        "flex w-full items-start gap-3 rounded-lg p-2 text-left transition " +
                         (selected
                           ? "bg-white/15 ring-1 ring-white/40"
                           : "hover:bg-white/10")
                       }
                     >
+                      <span
+                        className={
+                          "w-7 shrink-0 pt-1 text-right text-sm font-semibold tabular-nums " +
+                          (selected ? "text-white" : "text-neutral-400")
+                        }
+                      >
+                        {ep.n}
+                      </span>
+
                       <div className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-md bg-neutral-800">
                         {ep.still && (
                           <img
@@ -154,12 +163,6 @@ export default function StreamPlayer({
                             loading="lazy"
                           />
                         )}
-                        <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-neutral-100">
-                          {season}x{String(ep.n).padStart(2, "0")}
-                        </span>
-                        {selected && (
-                          <span className="absolute inset-0 ring-2 ring-inset ring-white/70" />
-                        )}
                       </div>
 
                       <div className="min-w-0 flex-1 py-0.5">
@@ -167,10 +170,7 @@ export default function StreamPlayer({
                           {ep.name}
                         </p>
                         <p className="mt-0.5 text-[11px] text-neutral-500">
-                          {[
-                            ep.air,
-                            ep.runtime ? `${ep.runtime}m` : null,
-                          ]
+                          {[ep.air, ep.runtime ? `${ep.runtime}m` : null]
                             .filter(Boolean)
                             .join(" · ")}
                         </p>
