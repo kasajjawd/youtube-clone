@@ -14,6 +14,7 @@ import {
   LogIn,
   Globe,
   Clapperboard,
+  Music2,
 } from "lucide-react";
 import { migrateLegacyStorage } from "@/lib/storage";
 
