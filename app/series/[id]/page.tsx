@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import StreamPlayer from "@/components/StreamPlayer";
+import StreamPlayer, { type Episode } from "@/components/StreamPlayer";
 
 const KEY = process.env.TMDB_API_KEY;
 
@@ -14,8 +14,8 @@ async function getShow(id: string) {
   return res.json();
 }
 
-async function getEpisodeCounts(id: string, seasons: number[]) {
-  const counts: Record<number, number> = {};
+async function getEpisodes(id: string, seasons: number[]) {
+  const out: Record<number, Episode[]> = {};
   await Promise.all(
     seasons.slice(0, 25).map(async (s) => {
       const res = await fetch(
@@ -24,10 +24,17 @@ async function getEpisodeCounts(id: string, seasons: number[]) {
       );
       if (!res.ok) return;
       const data = await res.json();
-      counts[s] = data.episodes?.length ?? 0;
+      out[s] = (data.episodes ?? []).map((e: any) => ({
+        n: e.episode_number,
+        name: e.name || `Episode ${e.episode_number}`,
+        overview: e.overview || "",
+        still: e.still_path ?? null,
+        air: e.air_date ?? null,
+        runtime: e.runtime ?? null,
+      }));
     })
   );
-  return counts;
+  return out;
 }
 
 export async function generateMetadata({
@@ -56,8 +63,8 @@ export default async function SeriesPage({
     .filter((s: any) => s.season_number > 0 && s.episode_count > 0)
     .map((s: any) => s.season_number);
 
-  const episodesPerSeason = regularSeasons.length
-    ? await getEpisodeCounts(String(show.id), regularSeasons)
+  const episodesBySeason = regularSeasons.length
+    ? await getEpisodes(String(show.id), regularSeasons)
     : {};
 
   const firstSeason = regularSeasons[0] ?? 1;
@@ -107,7 +114,7 @@ export default async function SeriesPage({
         imdb={imdb}
         title={show.name}
         seasons={regularSeasons}
-        episodesPerSeason={episodesPerSeason}
+        episodesBySeason={episodesBySeason}
         initialSeason={firstSeason}
         initialEpisode={1}
       />
