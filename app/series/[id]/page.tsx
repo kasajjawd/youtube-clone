@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import StreamPlayer from "@/components/StreamPlayer";
 
@@ -69,27 +68,25 @@ export default async function SeriesPage({
     <main className="mx-auto max-w-5xl px-4 pb-16 text-neutral-100">
       {show.backdrop_path && (
         <div className="relative -mx-4 mb-6 h-56 w-[calc(100%+2rem)] overflow-hidden md:h-72">
-          <Image
+          <img
             src={`https://image.tmdb.org/t/p/w1280${show.backdrop_path}`}
             alt=""
-            fill
-            priority
-            className="object-cover opacity-40"
+            className="h-full w-full object-cover opacity-40"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f0f] to-transparent" />
         </div>
       )}
 
       <div className="mb-6 flex gap-5">
-        {show.poster_path && (
-          <Image
-            src={`https://image.tmdb.org/t/p/w342${show.poster_path}`}
-            alt={show.name}
-            width={140}
-            height={210}
-            className="hidden shrink-0 rounded-lg ring-1 ring-white/10 sm:block"
-          />
-        )}
+        <div className="hidden h-[210px] w-[140px] shrink-0 overflow-hidden rounded-lg bg-neutral-800 ring-1 ring-white/10 sm:block">
+          {show.poster_path && (
+            <img
+              src={`https://image.tmdb.org/t/p/w342${show.poster_path}`}
+              alt={show.name}
+              className="h-full w-full object-cover"
+            />
+          )}
+        </div>
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold md:text-3xl">{show.name}</h1>
           <p className="mt-1 text-sm text-neutral-400">
@@ -123,13 +120,13 @@ export default async function SeriesPage({
           <div className="flex gap-4 overflow-x-auto pb-2">
             {cast.map((c: any) => (
               <div key={c.id} className="w-24 shrink-0">
-                <div className="relative h-32 w-24 overflow-hidden rounded-lg bg-neutral-800">
+                <div className="h-32 w-24 overflow-hidden rounded-lg bg-neutral-800">
                   {c.profile_path && (
-                    <Image
+                    <img
                       src={`https://image.tmdb.org/t/p/w185${c.profile_path}`}
                       alt={c.name}
-                      fill
-                      className="object-cover"
+                      className="h-full w-full object-cover"
+                      loading="lazy"
                     />
                   )}
                 </div>
