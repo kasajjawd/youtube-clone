@@ -35,6 +35,8 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  const inMusic = pathname.startsWith("/music");
+
   const [search, setSearch] = useState(searchParams.get("search_query") || "");
   const [currentUser, setCurrentUser] = useState<PlatformAccount | null>(null);
   const [subscriptions, setSubscriptions] = useState<string[]>([]);
@@ -78,8 +80,13 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!search.trim()) return;
-    router.push(`/results?search_query=${encodeURIComponent(search.trim())}`);
+    const term = search.trim();
+    if (!term) return;
+    if (inMusic) {
+      router.push(`/music/search?q=${encodeURIComponent(term)}`);
+      return;
+    }
+    router.push(`/results?search_query=${encodeURIComponent(term)}`);
   };
 
   const navItemClass = (href: string, active: boolean = pathname === href) =>
@@ -102,8 +109,12 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search videos, movies, shows..."
-            className="w-full bg-[#121212] border border-zinc-700 rounded-l-full px-3 sm:px-4 py-1.5 text-sm focus:outline-none focus:border-emerald-500 min-w-0"
+            placeholder={
+              inMusic ? "Search songs, artists, moods..." : "Search videos, movies, shows..."
+            }
+            className={`w-full bg-[#121212] border border-zinc-700 rounded-l-full px-3 sm:px-4 py-1.5 text-sm focus:outline-none min-w-0 ${
+              inMusic ? "focus:border-[#9ef0c4]" : "focus:border-emerald-500"
+            }`}
           />
           <button
             type="submit"
@@ -156,6 +167,14 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
           >
             <Clapperboard className="w-5 h-5 text-emerald-400" />
             <span>Movies &amp; Series</span>
+          </Link>
+
+          <Link
+            href="/music"
+            className={navItemClass("/music", pathname.startsWith("/music"))}
+          >
+            <Music2 className="w-5 h-5 text-[#9ef0c4]" />
+            <span>Music</span>
           </Link>
 
           <Link href="/subscriptions" className={navItemClass("/subscriptions")}>
@@ -213,7 +232,13 @@ export default function NavbarAndSidebar({ children }: { children: React.ReactNo
           )}
         </aside>
 
-        <main className="flex-1 overflow-x-hidden p-4 md:p-6">{children}</main>
+        <main
+          className={`flex-1 overflow-x-hidden p-4 md:p-6 ${
+            inMusic ? "pb-32 md:pb-36" : ""
+          }`}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );
