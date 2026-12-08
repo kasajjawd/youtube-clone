@@ -1,139 +1,136 @@
-"use client";
-
+import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Clock, Star } from "lucide-react";
-import EmbedPlayer, { type PlayerSource } from "@/components/EmbedPlayer";
-import { providersFor } from "@/lib/stream";
+import { notFound } from "next/navigation";
+import StreamPlayer from "@/components/StreamPlayer";
 
-interface Movie {
-  id: string;
-  title: string;
-  tagline: string;
-  overview: string;
-  year: string;
-  runtime: number | null;
-  rating: number | null;
-  genres: string[];
-  poster: string;
-  imdb: string | null;
-  providers: PlayerSource[];
-  cast: { name: string; character: string; photo: string }[];
-  trailer: string | null;
+const KEY = process.env.TMDB_API_KEY;
+
+async function getMovie(id: string) {
+  if (!KEY) return null;
+  const res = await fetch(
+    `https://api.themoviedb.org/3/movie/${id}?api_key=${KEY}` +
+      `&append_to_response=external_ids,credits,videos`,
+    { next: { revalidate: 3600 } }
+  );
+  if (!res.ok) return null;
+  return res.json();
 }
 
-export default function MoviePage() {
-  const { id } = useParams<{ id: string }>();
-  const [m, setM] = useState<Movie | null>(null);
-  const [error, setError] = useState("");
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const movie = await getMovie(id);
+  return { title: movie ? `${movie.title} — JewTube` : "Not found — JewTube" };
+}
 
-  useEffect(() => {
-    setM(null);
-    setError("");
-    fetch(`/api/movies/${encodeURIComponent(id)}`)
-      .then((r) => r.json())
-      .then((d) => (d.error ? setError(d.error) : setM(d)))
-      .catch(() => setError("Could not load this movie."));
-  }, [id]);
+export default async function MoviePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const movie = await getMovie(id);
+  if (!movie) notFound();
 
-  // Build stream sources on the client as well, so movies behave exactly like
-  // series episodes even if the details endpoint omits them.
-  const sources = useMemo<PlayerSource[]>(() => {
-    if (!m) return [];
-    const built = providersFor({
-      kind: "movie",
-      imdb: m.imdb,
-      tmdb: m.id,
-      title: m.title,
-    }).map((p) => ({ id: p.provider.id, label: p.provider.label, url: p.url }));
-    return built.length > 0 ? built : m.providers || [];
-  }, [m]);
-
-  if (error)
-    return (
-      <div className="max-w-5xl mx-auto">
-        <Link
-          href="/movies"
-          className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" /> Movies &amp; Series
-        </Link>
-        <p className="text-sm text-red-400">{error}</p>
-      </div>
-    );
-
-  if (!m)
-    return (
-      <div className="max-w-5xl mx-auto animate-pulse">
-        <div className="aspect-video bg-zinc-800 rounded-xl" />
-        <div className="h-6 bg-zinc-800 rounded mt-4 w-1/2" />
-      </div>
-    );
+  const imdb: string | null =
+    movie.external_ids?.imdb_id ?? movie.imdb_id ?? null;
+  const year = (movie.release_date || "").slice(0, 4);
+  const runtime = movie.runtime
+    ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m`
+    : null;
+  const cast = (movie.credits?.cast ?? []).slice(0, 12);
+  const trailer = (movie.videos?.results ?? []).find(
+    (v: any) => v.type === "Trailer" && v.site === "YouTube"
+  );
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <Link
-        href="/movies"
-        className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white mb-4"
-      >
-        <ArrowLeft className="w-4 h-4" /> Movies &amp; Series
-      </Link>
+    <main className="mx-auto max-w-5xl px-4 pb-16 text-neutral-100">
+      {movie.backdrop_path && (
+        <div className="relative -mx-4 mb-6 h-56 w-[calc(100%+2rem)] overflow-hidden md:h-72">
+          <Image
+            src={`https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`}
+            alt=""
+            fill
+            priority
+            className="object-cover opacity-40"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f0f] to-transparent" />
+        </div>
+      )}
 
-      <EmbedPlayer title={m.title} sources={sources} videoId={m.trailer} />
-
-      <div className="flex gap-5 mt-5">
-        {m.poster && (
-          <img src={m.poster} alt={m.title} className="w-28 sm:w-36 rounded-xl shrink-0 object-cover" />
+      <div className="mb-6 flex gap-5">
+        {movie.poster_path && (
+          <Image
+            src={`https://image.tmdb.org/t/p/w342${movie.poster_path}`}
+            alt={movie.title}
+            width={140}
+            height={210}
+            className="hidden shrink-0 rounded-lg ring-1 ring-white/10 sm:block"
+          />
         )}
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold">{m.title}</h1>
-          {m.tagline && <p className="text-sm italic text-zinc-400 mt-0.5">{m.tagline}</p>}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400 mt-2">
-            {m.year && <span>{m.year}</span>}
-            {m.runtime ? (
-              <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> {m.runtime} min
-              </span>
-            ) : null}
-            {typeof m.rating === "number" && (
-              <span className="flex items-center gap-1 text-white font-semibold">
-                <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-                {m.rating.toFixed(1)}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2 mt-3">
-            {m.genres.map((g) => (
-              <span key={g} className="bg-zinc-800 text-xs px-2.5 py-1 rounded-full">
-                {g}
-              </span>
-            ))}
-          </div>
-          {m.overview && <p className="mt-4 text-sm text-zinc-300 leading-relaxed">{m.overview}</p>}
+          <h1 className="text-2xl font-semibold md:text-3xl">{movie.title}</h1>
+          <p className="mt-1 text-sm text-neutral-400">
+            {[year, runtime, movie.vote_average ? `★ ${movie.vote_average.toFixed(1)}` : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {movie.genres?.length > 0 && (
+            <p className="mt-1 text-xs text-neutral-500">
+              {movie.genres.map((g: any) => g.name).join(", ")}
+            </p>
+          )}
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-300">
+            {movie.overview}
+          </p>
         </div>
       </div>
 
-      {m.cast.length > 0 && (
-        <section className="mt-8">
-          <h2 className="font-bold mb-3">Cast</h2>
+      <StreamPlayer
+        kind="movie"
+        tmdb={String(movie.id)}
+        imdb={imdb}
+        title={movie.title}
+      />
+
+      {trailer && (
+        <Link
+          href={`https://www.youtube.com/watch?v=${trailer.key}`}
+          target="_blank"
+          className="mt-4 inline-block text-sm text-neutral-400 underline hover:text-neutral-200"
+        >
+          Watch trailer
+        </Link>
+      )}
+
+      {cast.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">
+            Cast
+          </h2>
           <div className="flex gap-4 overflow-x-auto pb-2">
-            {m.cast.map((c, i) => (
-              <div key={i} className="w-24 shrink-0 text-center">
-                <div className="w-20 h-20 mx-auto rounded-full bg-zinc-800 overflow-hidden flex items-center justify-center font-bold">
-                  {c.photo ? (
-                    <img src={c.photo} alt={c.name} className="w-full h-full object-cover" />
-                  ) : (
-                    c.name[0]
+            {cast.map((c: any) => (
+              <div key={c.id} className="w-24 shrink-0">
+                <div className="relative h-32 w-24 overflow-hidden rounded-lg bg-neutral-800">
+                  {c.profile_path && (
+                    <Image
+                      src={`https://image.tmdb.org/t/p/w185${c.profile_path}`}
+                      alt={c.name}
+                      fill
+                      className="object-cover"
+                    />
                   )}
                 </div>
-                <p className="text-xs font-semibold mt-2 line-clamp-1">{c.name}</p>
-                <p className="text-[11px] text-zinc-400 line-clamp-1">{c.character}</p>
+                <p className="mt-1 truncate text-xs text-neutral-300">{c.name}</p>
+                <p className="truncate text-[11px] text-neutral-500">{c.character}</p>
               </div>
             ))}
           </div>
         </section>
       )}
-    </div>
+    </main>
   );
 }
