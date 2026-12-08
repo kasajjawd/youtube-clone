@@ -3,13 +3,22 @@
 import { useMemo, useState } from "react";
 import { providersFor, type StreamKind } from "@/lib/stream";
 
+export interface Episode {
+  n: number;
+  name: string;
+  overview: string;
+  still: string | null;
+  air: string | null;
+  runtime: number | null;
+}
+
 interface Props {
   kind: StreamKind;
   tmdb: string;
   imdb?: string | null;
   title: string;
   seasons?: number[];
-  episodesPerSeason?: Record<number, number>;
+  episodesBySeason?: Record<number, Episode[]>;
   initialSeason?: number;
   initialEpisode?: number;
 }
@@ -20,7 +29,7 @@ export default function StreamPlayer({
   imdb,
   title,
   seasons = [],
-  episodesPerSeason = {},
+  episodesBySeason = {},
   initialSeason = 1,
   initialEpisode = 1,
 }: Props) {
@@ -34,7 +43,7 @@ export default function StreamPlayer({
   );
 
   const current = providers[active] ?? providers[0];
-  const episodeCount = episodesPerSeason[season] ?? 0;
+  const episodes = episodesBySeason[season] ?? [];
 
   const pickSeason = (next: number) => {
     setSeason(next);
@@ -120,24 +129,67 @@ export default function StreamPlayer({
 
           <div>
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
-              Episode
+              Episodes
             </p>
-            <div className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto sm:grid-cols-10 md:grid-cols-12">
-              {Array.from({ length: episodeCount }, (_, i) => i + 1).map((ep) => (
-                <button
-                  key={ep}
-                  onClick={() => pickEpisode(ep)}
-                  className={
-                    "aspect-square rounded-lg text-sm font-medium transition " +
-                    (ep === episode
-                      ? "bg-white text-black"
-                      : "bg-white/10 text-neutral-200 hover:bg-white/20")
-                  }
-                >
-                  {ep}
-                </button>
-              ))}
-            </div>
+            <ul className="max-h-[26rem] space-y-1.5 overflow-y-auto pr-1">
+              {episodes.map((ep) => {
+                const selected = ep.n === episode;
+                return (
+                  <li key={ep.n}>
+                    <button
+                      onClick={() => pickEpisode(ep.n)}
+                      className={
+                        "flex w-full gap-3 rounded-lg p-2 text-left transition " +
+                        (selected
+                          ? "bg-white/15 ring-1 ring-white/40"
+                          : "hover:bg-white/10")
+                      }
+                    >
+                      <div className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-md bg-neutral-800">
+                        {ep.still && (
+                          <img
+                            src={`https://image.tmdb.org/t/p/w300${ep.still}`}
+                            alt={ep.name}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        )}
+                        <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-neutral-100">
+                          {season}x{String(ep.n).padStart(2, "0")}
+                        </span>
+                        {selected && (
+                          <span className="absolute inset-0 ring-2 ring-inset ring-white/70" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1 py-0.5">
+                        <p className="truncate text-sm font-medium text-neutral-100">
+                          {ep.name}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-neutral-500">
+                          {[
+                            ep.air,
+                            ep.runtime ? `${ep.runtime}m` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        {ep.overview && (
+                          <p className="mt-1 line-clamp-2 text-xs leading-snug text-neutral-400">
+                            {ep.overview}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+              {episodes.length === 0 && (
+                <li className="py-6 text-center text-sm text-neutral-500">
+                  No episodes for this season.
+                </li>
+              )}
+            </ul>
           </div>
         </div>
       )}
